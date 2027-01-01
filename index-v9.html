@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fokko — Seu dia. Seu ritmo. Suas conquistas.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- PDF.js para leitura real de texto de PDFs no navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #FAF8F5;
+      --bg-sidebar: #F4F0EB;
+      --bg-card: #FFFFFF;
+      --border-soft: #EAE4DC;
+      --text-main: #2D2A26;
+      --text-muted: #78716C;
+      --accent: #C96B84;
+      --accent-soft: rgba(201, 107, 132, 0.12);
+      --accent-hover: #b55871;
+      --sage: #6B9080;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    .font-serif-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .accent-bg { background-color: var(--accent); color: #fff; }
+    .accent-bg:hover { filter: brightness(0.92); }
+    .accent-text { color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); color: var(--accent); }
+    .accent-border { border-color: var(--accent); }
+
+    .card-editorial {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 1.25rem;
+      box-shadow: 0 2px 12px rgba(45, 42, 38, 0.03);
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      width: 100%;
+      padding: 0.55rem 0.85rem;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+    .sidebar-link:hover {
+      background: rgba(45, 42, 38, 0.04);
+      color: var(--text-main);
+    }
+    .sidebar-link.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .check-item input:checked + span {
+      text-decoration: line-through;
+      opacity: 0.55;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      cursor: pointer;
+      padding: 0;
+      overflow: hidden;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 9999px; }
+
+    .cal-day-cell {
+      min-height: 92px;
+      transition: all 0.15s ease;
+    }
+    .cal-day-cell:hover { border-color: var(--accent); }
+    .cal-day-free { background-color: #F4F0EB; opacity: 0.85; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D6CEC3; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- ==================== TELA DE AUTENTICAÇÃO (LANDING + LOGIN + CADASTRO 4 PASSOS) ==================== -->
+  <div id="authScreen" class="min-h-screen flex flex-col justify-between p-4 sm:p-8">
+    <header class="max-w-5xl w-full mx-auto flex items-center justify-between py-2">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-9 h-9" viewBox="0 0 64 64" fill="none">
+          <rect width="64" height="64" rx="16" fill="#2D2A26"/>
+          <path d="M22 46C22 33 26 20 42 18C45 17.6 46 21.5 42.5 22.5C31 25.5 31 32 31 32H40C43 32 43 37 40 37H29C26 37 25 41 25 46" stroke="var(--accent)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="46" cy="44" r="3" fill="#6B9080"/>
+        </svg>
+        <span class="font-serif-title text-2xl font-bold tracking-tight">Fokko</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="showAuthMode('login')" class="px-4 py-2 rounded-full text-sm font-medium text-[#57534E] hover:bg-[#EAE4DC]/60 transition">Entrar</button>
+        <button onclick="showAuthMode('register')" class="px-4 py-2 rounded-full text-sm font-medium accent-bg transition">Criar conta</button>
+      </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto grid lg:grid-cols-12 gap-8 items-center my-8">
+      <div class="lg:col-span-5 space-y-5">
+        <span class="inline-block text-xs font-semibold tracking-wider uppercase px-3 py-1 rounded-full accent-soft-bg">
+          Planejamento de vida, estudos & rotina
+        </span>
+        <h1 class="font-serif-title text-5xl sm:text-6xl font-semibold leading-[1.05] text-[#2D2A26]">
+          Seu dia.<br><span class="italic accent-text">Seu ritmo.</span><br>Suas conquistas.
+        </h1>
+        <p class="text-sm sm:text-base text-[#78716C] leading-relaxed">
+          Organize faculdade, estudos, treinos, hábitos, materiais e finanças em um só lugar, feito para você personalizar do seu jeito.
+        </p>
+      </div>
+
+      <div class="lg:col-span-7">
+        <!-- LOGIN -->
+        <div id="loginBox" class="card-editorial p-6 sm:p-8 max-w-md mx-auto">
+          <h2 class="font-serif-title text-3xl font-semibold mb-1">Que bom te ver</h2>
+          <p class="text-xs text-[#78716C] mb-6">Entre com seu e-mail e senha para abrir seu painel salvo neste navegador.</p>
+          <form onsubmit="handleLogin(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-[#57534E] mb-1">E-mail</label>
+              <input id="loginEmail" type="email" required placeholder="voce@exemplo.com" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#57534E] mb-1">Senha</label>
+              <input id="loginPass" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm focus:outline-none">
+            </div>
+            <p id="loginError" class="text-xs text-rose-600 hidden"></p>
+            <button type="submit" class="w-full py-2.5 rounded-xl font-semibold text-sm accent-bg transition">Entrar no Fokko</button>
+          </form>
+          <p class="text-xs text-center text-[#78716C] mt-5">
+            Ainda não tem conta? <button onclick="showAuthMode('register')" class="font-semibold accent-text hover:underline">Criar meu painel agora</button>
+          </p>
+        </div>
+
+        <!-- CADASTRO EM 4 PASSOS -->
+        <div id="registerBox" class="card-editorial p-6 sm:p-8 hidden">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-serif-title text-3xl font-semibold leading-tight">Criar meu Fokko</h2>
+              <p id="stepSubtitle" class="text-xs text-[#78716C]">Passo 1 de 4 — Sua conta & visual</p>
+            </div>
+            <span id="stepBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full accent-soft-bg">1 / 4</span>
+          </div>
+
+          <div class="w-full h-1.5 bg-[#EAE4DC] rounded-full overflow-hidden mb-6">
+            <div id="regProgressBar" class="h-full transition-all duration-300" style="width: 25%; background-color: var(--accent);"></div>
+          </div>
+
+          <form id="registerForm" onsubmit="handleRegisterSubmit(event)">
+            <!-- PASSO 1 -->
+            <div id="regStep1" class="reg-step space-y-4">
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-[#57534E] mb-1">Como quer ser chamado(a)? *</label>
+                  <input id="regName" required placeholder="Ex: Letícia" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[#57534E] mb-1">Ano de referência</label>
+                  <input id="regYear" value="2027" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm focus:outline-none">
+                </div>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-[#57534E] mb-1">E-mail *</label>
+                  <input id="regEmail" type="email" required placeholder="voce@exemplo.com" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[#57534E] mb-1">Senha *</label>
+                  <input id="regPass" type="password" required minlength="4" placeholder="Mín. 4 caracteres" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm focus:outline-none">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-2">Cor de destaque do seu painel</label>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <button type="button" onclick="previewAccent('#C96B84')" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-[#EAE4DC]" style="background:#C96B84" title="Rosa Editorial"></button>
+                  <button type="button" onclick="previewAccent('#6B9080')" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-[#EAE4DC]" style="background:#6B9080" title="Verde Sálvia"></button>
+                  <button type="button" onclick="previewAccent('#5B84B1')" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-[#EAE4DC]" style="background:#5B84B1" title="Azul Sereno"></button>
+                  <button type="button" onclick="previewAccent('#D97757')" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-[#EAE4DC]" style="background:#D97757" title="Terracota / Coral"></button>
+                  <button type="button" onclick="previewAccent('#8B7AA8')" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-[#EAE4DC]" style="background:#8B7AA8" title="Lavanda"></button>
+                  <div class="flex items-center gap-2 pl-2 border-l border-[#EAE4DC]">
+                    <input type="color" id="regColorPicker" value="#C96B84" onchange="previewAccent(this.value)">
+                    <span class="text-[11px] text-[#78716C]">Outra cor</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PASSO 2 -->
+            <div id="regStep2" class="reg-step hidden space-y-4">
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-[#57534E] mb-1">Foco principal</label>
+                  <select id="regFocus" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+                    <option value="Faculdade & Carreira">Faculdade & Carreira</option>
+                    <option value="Concursos Públicos">Concursos Públicos</option>
+                    <option value="Vestibular / ENEM">Vestibular / ENEM</option>
+                    <option value="Carreira & Tecnologia">Carreira & Tecnologia</option>
+                    <option value="Idiomas & Habilidades">Idiomas & Habilidades</option>
+                    <option value="Rotina, Saúde & Finanças">Rotina, Saúde & Finanças</option>
+                    <option value="Outro">Outro</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[#57534E] mb-1">Turno principal de dedicação</label>
+                  <select id="regShift" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+                    <option value="Manhã">Manhã</option>
+                    <option value="Tarde">Tarde</option>
+                    <option value="Noite" selected>Noite</option>
+                    <option value="Integral">Integral / Flexível</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Sua meta principal para o ano</label>
+                <input id="regGoal" placeholder="Ex: Concluir o semestre com boas notas e evoluir em dados" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm focus:outline-none">
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-[#57534E] mb-1">Meta diária de foco/estudo (horas)</label>
+                  <input id="regHours" type="number" min="1" max="16" value="3" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[#57534E] mb-1">Horário limite para descanso diário</label>
+                  <input id="regRestTime" type="time" value="21:00" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+                </div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs font-medium text-[#57534E]">Dias livres / de descanso <span class="text-[#A8A29E]">(selecione até 3)</span></label>
+                  <span id="restDaysCounter" class="text-[11px] font-semibold accent-text">1 / 3</span>
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs" id="regRestDaysWrap">
+                  <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Seg" onchange="limitRestDays(this,'regRestDaysWrap','restDaysCounter')" class="mr-1">Seg</label>
+                  <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Ter" onchange="limitRestDays(this,'regRestDaysWrap','restDaysCounter')" class="mr-1">Ter</label>
+                  <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Qua" onchange="limitRestDays(this,'regRestDaysWrap','restDaysCounter')" class="mr-1">Qua</label>
+                  <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Qui" onchange="limitRestDays(this,'regRestDaysWrap','restDaysCounter')" class="mr-1">Qui</label>
+                  <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Sex" onchange="limitRestDays(this,'regRestDaysWrap','restDaysCounter')" class="mr-1">Sex</label>
+                  <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Sáb" onchange="limitRestDays(this,'regRestDaysWrap','restDaysCounter')" class="mr-1">Sáb</label>
+                  <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Dom" checked onchange="limitRestDays(this,'regRestDaysWrap','restDaysCounter')" class="mr-1">Dom</label>
+                </div>
+                <p class="text-[11px] text-[#78716C] mt-1.5">Depois, no Cronograma ou no Calendário, você pode personalizar se o descanso é de manhã, tarde, noite ou dia inteiro.</p>
+              </div>
+            </div>
+
+            <!-- PASSO 3 -->
+            <div id="regStep3" class="reg-step hidden space-y-4">
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Instituição / Curso / Prova alvo <span class="text-[#A8A29E]">(opcional)</span></label>
+                <input id="regInstitution" placeholder="Ex: ADS na Universidade, Concurso X, etc." class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Disciplinas da faculdade <span class="text-[#A8A29E]">(separe por vírgula)</span></label>
+                <input id="regSubjects" placeholder="Ex: Gerenciamento de Projetos, Banco de Dados, Redes" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Cursos, trilhas ou matérias extras <span class="text-[#A8A29E]">(separe por vírgula)</span></label>
+                <input id="regCourses" placeholder="Ex: SQL, Python, Análise de Dados, Inglês" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              </div>
+              <div class="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] space-y-2.5">
+                <label class="flex items-center gap-2 text-xs font-semibold text-[#2D2A26] cursor-pointer">
+                  <input type="checkbox" id="regHasWorkout" checked onchange="toggleWorkoutFields()"> Pratico treino / atividade física
+                </label>
+                <div id="regWorkoutFields" class="grid sm:grid-cols-3 gap-2">
+                  <input id="regWorkoutType" placeholder="Modalidade (ex: Academia)" value="Academia" class="px-3 py-2 rounded-lg bg-white border border-[#EAE4DC] text-xs">
+                  <input id="regWorkoutDays" placeholder="Dias (ex: Seg, Qua, Sex)" value="Seg, Qua, Sex" class="px-3 py-2 rounded-lg bg-white border border-[#EAE4DC] text-xs">
+                  <input id="regWorkoutTime" placeholder="Horário (ex: 20h–21h)" value="20h–21h" class="px-3 py-2 rounded-lg bg-white border border-[#EAE4DC] text-xs">
+                </div>
+              </div>
+            </div>
+
+            <!-- PASSO 4 -->
+            <div id="regStep4" class="reg-step hidden space-y-4">
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-[#57534E] mb-1">Renda / Orçamento mensal (R$) <span class="text-[#A8A29E]">(opcional)</span></label>
+                  <input id="regIncome" type="number" min="0" step="0.01" placeholder="Ex: 2500" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[#57534E] mb-1">Meta de economia mensal (R$) <span class="text-[#A8A29E]">(opcional)</span></label>
+                  <input id="regSavingGoal" type="number" min="0" step="0.01" placeholder="Ex: 500" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Links ou materiais iniciais <span class="text-[#A8A29E]">(um por linha, opcional)</span></label>
+                <textarea id="regLinks" rows="3" placeholder="https://seu-notion-ou-drive.com&#10;https://playlist-de-estudos.com" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm"></textarea>
+              </div>
+              <p class="text-[11px] text-[#78716C] bg-[#FAF8F5] p-3 rounded-xl border border-[#EAE4DC]">
+                🔒 Seus dados ficam salvos apenas neste navegador. Quando você clicar em <strong>Sair</strong>, basta entrar novamente com o mesmo e-mail e senha para encontrar tudo exatamente como deixou.
+              </p>
+            </div>
+
+            <p id="regError" class="text-xs text-rose-600 hidden mt-2"></p>
+            <div class="flex items-center justify-between gap-3 mt-6 pt-4 border-t border-[#EAE4DC]">
+              <button type="button" id="btnPrevStep" onclick="changeRegStep(-1)" class="px-4 py-2 rounded-xl text-xs font-semibold text-[#57534E] hover:bg-[#EAE4DC]/60 transition invisible">← Voltar</button>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btnSkipStep" onclick="changeRegStep(1)" class="px-3 py-2 rounded-xl text-xs font-medium text-[#78716C] hover:underline hidden">Pular por enquanto</button>
+                <button type="button" id="btnNextStep" onclick="changeRegStep(1)" class="px-5 py-2.5 rounded-xl text-xs font-semibold accent-bg transition">Próximo →</button>
+                <button type="submit" id="btnFinishReg" class="px-5 py-2.5 rounded-xl text-xs font-semibold accent-bg transition hidden">Criar meu Fokko ✨</button>
+              </div>
+            </div>
+          </form>
+
+          <p class="text-xs text-center text-[#78716C] mt-4">
+            Já tem conta? <button onclick="showAuthMode('login')" class="font-semibold accent-text hover:underline">Fazer login</button>
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="max-w-5xl w-full mx-auto text-center text-[11px] text-[#A8A29E] py-3">
+      Fokko — Seu dia. Seu ritmo. Suas conquistas.
+    </footer>
+  </div>
+
+  <!-- ==================== APLICAÇÃO PRINCIPAL ==================== -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <div class="lg:hidden flex items-center justify-between px-4 py-3 bg-[#F4F0EB] border-b border-[#EAE4DC] sticky top-0 z-30">
+      <span class="font-serif-title text-2xl font-bold">Fokko</span>
+      <button onclick="document.getElementById('sidebar').classList.toggle('hidden')" class="px-3 py-1.5 rounded-lg bg-white border border-[#EAE4DC] text-xs font-semibold">Menu</button>
+    </div>
+
+    <aside id="sidebar" class="hidden lg:flex flex-col justify-between w-full lg:w-64 shrink-0 bg-[#F4F0EB] border-r border-[#EAE4DC] p-5 lg:min-h-screen lg:sticky lg:top-0">
+      <div>
+        <div class="mb-6 px-2">
+          <div id="sidebarGreetingTitle" class="font-serif-title text-2xl italic font-semibold leading-tight text-[#2D2A26]">Painel</div>
+          <div id="sidebarDate" class="text-[11px] text-[#78716C] mt-0.5 capitalize"></div>
+        </div>
+
+        <nav class="space-y-1" id="sidebarNav">
+          <button data-tab="inicio" class="sidebar-link active"><span>🏠</span> Início</button>
+          <button data-tab="calendario" class="sidebar-link"><span>📅</span> Calendário</button>
+          <button data-tab="cronograma" class="sidebar-link"><span>⏱️</span> Cronograma</button>
+          <button data-tab="faculdade" class="sidebar-link"><span>🎓</span> Faculdade</button>
+          <button data-tab="treinos" class="sidebar-link"><span>💪</span> Treinos</button>
+          <button data-tab="habitos" class="sidebar-link"><span>✨</span> Hábitos</button>
+          <button data-tab="estudos" class="sidebar-link"><span>📚</span> Estudos & Trilhas</button>
+          <button data-tab="materiais" class="sidebar-link"><span>🗂️</span> Materiais de Estudo</button>
+          <button data-tab="financas" class="sidebar-link"><span>💰</span> Finanças</button>
+          <button data-tab="ajustes" class="sidebar-link"><span>⚙️</span> Ajustes</button>
+        </nav>
+      </div>
+
+      <div class="mt-8 pt-4 border-t border-[#EAE4DC] space-y-3">
+        <div class="px-2">
+          <div class="flex justify-between text-[11px] text-[#78716C] mb-1">
+            <span>Hábitos hoje</span>
+            <span id="sidebarHabitCount" class="font-semibold text-[#2D2A26]">0 de 0</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#EAE4DC] rounded-full overflow-hidden">
+            <div id="sidebarHabitBar" class="h-full transition-all" style="width:0%; background-color: var(--accent);"></div>
+          </div>
+        </div>
+        <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-[#EAE4DC] bg-white hover:bg-[#FAF8F5] text-xs font-semibold text-[#57534E] transition">
+          Sair da conta
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-5 sm:p-8 lg:p-10 max-w-6xl w-full mx-auto space-y-6">
+
+      <!-- 1. INÍCIO -->
+      <section id="tab-inicio" class="app-tab space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p id="inicioDateSmall" class="text-xs text-[#78716C] capitalize"></p>
+            <h1 id="inicioGreeting" class="font-serif-title text-4xl sm:text-5xl font-semibold text-[#2D2A26] leading-tight">Olá!</h1>
+            <p class="text-sm text-[#78716C] mt-1">Aqui está o resumo completo do seu painel.</p>
+          </div>
+          <button onclick="switchTab('calendario')" class="px-4 py-2 rounded-full text-xs font-semibold accent-bg">+ Nova tarefa</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Tarefas de hoje</div>
+            <div id="dashTasks" class="font-serif-title text-4xl font-semibold mt-1">0</div>
+            <div class="text-xs text-[#78716C] mt-1">pendentes</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Hábitos hoje</div>
+            <div id="dashHabits" class="font-serif-title text-4xl font-semibold mt-1">0 de 0</div>
+            <div class="text-xs accent-text font-medium mt-1" id="dashHabitsPct">0% concluído</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Treinos</div>
+            <div id="dashWorkouts" class="font-serif-title text-4xl font-semibold mt-1">0</div>
+            <div id="dashWorkoutInfo" class="text-xs text-[#78716C] mt-1">check-ins feitos</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Saldo do mês</div>
+            <div id="dashBalance" class="font-serif-title text-4xl font-semibold mt-1">R$ 0,00</div>
+            <div id="dashMonthLabel" class="text-xs text-[#78716C] mt-1">entradas − saídas</div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 card-editorial p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-serif-title text-2xl font-semibold">Tarefas de hoje</h3>
+              <button onclick="switchTab('calendario')" class="text-xs accent-text font-semibold hover:underline">Ver calendário</button>
+            </div>
+            <div id="inicioTodayTasks" class="space-y-2 text-sm"></div>
+          </div>
+
+          <div class="lg:col-span-4 card-editorial p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 id="miniCalTitle" class="font-serif-title text-2xl font-semibold capitalize"></h3>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-[#78716C]">
+              <div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div>
+            </div>
+            <div id="miniCalGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+          </div>
+
+          <div class="lg:col-span-3 card-editorial p-6 space-y-4">
+            <div>
+              <h3 class="font-serif-title text-xl font-semibold mb-1.5">Estudo de hoje</h3>
+              <div id="inicioTodayStudy" class="text-xs text-[#57534E] bg-[#FAF8F5] p-3 rounded-xl border border-[#EAE4DC]"></div>
+            </div>
+            <div>
+              <h3 class="font-serif-title text-xl font-semibold mb-1.5">Próximas provas</h3>
+              <div id="inicioNextExams" class="space-y-1.5 text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CALENDÁRIO MENSAL COMPLETO & PERSONALIZÁVEL -->
+      <section id="tab-calendario" class="app-tab hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="font-serif-title text-4xl font-semibold">Calendário</h1>
+            <p class="text-sm text-[#78716C]">Clique em qualquer dia para ver tarefas, adicionar compromissos ou marcar como dia livre.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="refreshCalendarAndContents()" class="px-3.5 py-2 rounded-full text-xs font-semibold accent-soft-bg hover:opacity-80 transition">🔄 Atualizar conteúdos no Calendário</button>
+            <button onclick="shiftCalMonth(-1)" class="px-3 py-1.5 rounded-xl bg-white border border-[#EAE4DC] text-sm font-semibold hover:border-[#C96B84]">←</button>
+            <span id="calMonthLabel" class="font-serif-title text-2xl font-semibold capitalize min-w-[160px] text-center"></span>
+            <button onclick="shiftCalMonth(1)" class="px-3 py-1.5 rounded-xl bg-white border border-[#EAE4DC] text-sm font-semibold hover:border-[#C96B84]">→</button>
+          </div>
+        </div>
+
+        <div class="card-editorial p-4 sm:p-6 overflow-x-auto">
+          <div class="min-w-[640px]">
+            <div class="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-[#78716C] mb-2">
+              <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+            </div>
+            <div id="fullCalGrid" class="grid grid-cols-7 gap-2"></div>
+          </div>
+        </div>
+
+        <div class="card-editorial p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 id="selectedDayTitle" class="font-serif-title text-2xl font-semibold">Dia selecionado</h3>
+              <p class="text-xs text-[#78716C]">Personalize tarefas, provas ou altere o status deste dia.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-xs font-semibold cursor-pointer">
+              <input type="checkbox" id="toggleSelectedDayFree" onchange="toggleDayFree()">
+              Marcar como Dia Livre / Descanso
+            </label>
+          </div>
+          <form onsubmit="addCalTask(event)" class="flex flex-wrap gap-2.5">
+            <input id="calTitle" required placeholder="Nova tarefa ou compromisso para este dia..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="calTime" placeholder="Horário (ex: 19h)" class="w-32 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold accent-bg">+ Adicionar</button>
+          </form>
+          <div id="calList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- 3. CRONOGRAMA DE ESTUDOS (LISTA POR CONTEÚDO) -->
+      <section id="tab-cronograma" class="app-tab hidden space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 class="font-serif-title text-4xl font-semibold">Cronograma de Estudos</h1>
+            <p class="text-sm text-[#78716C]">Lista de conteúdos para estudar — marque cada item conforme for concluindo.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="refreshScheduleFromStudies()" class="px-4 py-2 rounded-full text-xs font-semibold accent-bg hover:opacity-90 transition">🔄 Atualizar lista</button>
+            <button onclick="importStudiesToScheduleList()" class="px-4 py-2 rounded-full text-xs font-semibold accent-soft-bg hover:opacity-80 transition">✨ Puxar novos de Estudos & Trilhas</button>
+          </div>
+        </div>
+
+        <!-- Resumo do Progresso -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Total de conteúdos</div>
+            <div id="schStatTotal" class="font-serif-title text-4xl font-semibold mt-1">0</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Estudados</div>
+            <div id="schStatDone" class="font-serif-title text-4xl font-semibold mt-1 text-[#6B9080]">0</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Pendentes</div>
+            <div id="schStatPending" class="font-serif-title text-4xl font-semibold mt-1 accent-text">0</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Progresso</div>
+            <div id="schStatPct" class="font-serif-title text-4xl font-semibold mt-1">0%</div>
+          </div>
+        </div>
+
+        <!-- Adicionar conteúdo manualmente -->
+        <div class="card-editorial p-6 space-y-4">
+          <form onsubmit="addScheduleListItem(event)" class="grid sm:grid-cols-12 gap-2.5">
+            <input id="schItemTitle" required placeholder="Conteúdo a estudar (ex: JOINs em SQL, Crase, Derivadas...)" class="sm:col-span-5 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="schItemCategory" placeholder="Matéria / Categoria (ex: SQL)" class="sm:col-span-3 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="schItemDay" placeholder="Dia / Prazo (opcional)" class="sm:col-span-2 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-xl text-xs font-semibold accent-bg">+ Adicionar</button>
+          </form>
+
+          <!-- Filtros -->
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="setScheduleFilter('all')" id="schFilter-all" class="px-3 py-1 rounded-full text-xs font-semibold accent-bg transition">Todos</button>
+            <button type="button" onclick="setScheduleFilter('pending')" id="schFilter-pending" class="px-3 py-1 rounded-full text-xs font-semibold bg-[#FAF8F5] border border-[#EAE4DC] text-[#57534E] transition">Pendentes</button>
+            <button type="button" onclick="setScheduleFilter('done')" id="schFilter-done" class="px-3 py-1 rounded-full text-xs font-semibold bg-[#FAF8F5] border border-[#EAE4DC] text-[#57534E] transition">Estudados</button>
+          </div>
+        </div>
+
+        <!-- Lista de Conteúdos -->
+        <div id="scheduleListContainer" class="space-y-4"></div>
+      </section>
+
+      <!-- 4. FACULDADE COMPLETA -->
+      <section id="tab-faculdade" class="app-tab hidden space-y-5">
+        <div>
+          <h1 class="font-serif-title text-4xl font-semibold">Faculdade</h1>
+          <p class="text-sm text-[#78716C]">Acompanhe disciplinas, médias, AV1/AV2/AV3, frequência, carga horária e próximas entregas.</p>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Disciplinas</div>
+            <div id="uniStatCount" class="font-serif-title text-4xl font-semibold mt-1">0</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Média Geral</div>
+            <div id="uniStatAvg" class="font-serif-title text-4xl font-semibold mt-1 accent-text">—</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Provas / Entregas</div>
+            <div id="uniStatExams" class="font-serif-title text-4xl font-semibold mt-1">0</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Total de Faltas</div>
+            <div id="uniStatAbsences" class="font-serif-title text-4xl font-semibold mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="card-editorial p-6 space-y-4">
+          <h3 class="font-serif-title text-2xl font-semibold">Adicionar disciplina</h3>
+          <form onsubmit="addUniSubject(event)" class="grid sm:grid-cols-12 gap-2.5">
+            <input id="uniName" required placeholder="Nome da disciplina..." class="sm:col-span-4 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="uniProf" placeholder="Professor(a)" class="sm:col-span-3 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="uniRoom" placeholder="Sala / Horário" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="uniCH" type="number" placeholder="CH (h)" class="sm:col-span-1 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-xl text-xs font-semibold accent-bg">+ Disciplina</button>
+          </form>
+        </div>
+
+        <div id="uniGrid" class="grid md:grid-cols-2 gap-4"></div>
+
+        <div class="card-editorial p-6 space-y-4">
+          <h3 class="font-serif-title text-2xl font-semibold">Provas & Entregas</h3>
+          <form onsubmit="addUniExam(event)" class="flex flex-wrap gap-2.5">
+            <input id="examTitle" required placeholder="Ex: AV1, Trabalho Final..." class="flex-1 min-w-[160px] px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="examSubject" placeholder="Disciplina" class="w-44 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="examDate" type="date" required class="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold accent-bg">+ Avaliação</button>
+          </form>
+          <div id="uniExamList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- 5. TREINOS -->
+      <section id="tab-treinos" class="app-tab hidden space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 class="font-serif-title text-4xl font-semibold">Treinos</h1>
+            <p class="text-sm text-[#78716C]">Plano semanal dividido por categoria, dias e exercícios com check-in.</p>
+          </div>
+          <button onclick="addWorkoutCheckin()" class="px-4 py-2 rounded-full text-xs font-semibold accent-bg">+ Check-in de hoje</button>
+        </div>
+
+        <!-- Resumo do Treino -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Feitos na semana</div>
+            <div id="wkStatDone" class="font-serif-title text-4xl font-semibold mt-1 accent-text">0</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Exercícios totais</div>
+            <div id="wkStatTotalEx" class="font-serif-title text-4xl font-semibold mt-1">0</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Concluídos</div>
+            <div id="wkStatDoneEx" class="font-serif-title text-4xl font-semibold mt-1 text-[#6B9080]">0%</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Check-ins</div>
+            <div id="wkStatCheckins" class="font-serif-title text-4xl font-semibold mt-1">0</div>
+          </div>
+        </div>
+
+        <!-- Adicionar Exercício ao Plano -->
+        <div class="card-editorial p-6 space-y-4">
+          <h3 class="font-serif-title text-2xl font-semibold">Montar ficha de treino</h3>
+          <form onsubmit="addWorkoutItem(event)" class="grid sm:grid-cols-12 gap-2.5">
+            <select id="wkDay" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              <option value="Segunda">Segunda</option>
+              <option value="Terça">Terça</option>
+              <option value="Quarta">Quarta</option>
+              <option value="Quinta">Quinta</option>
+              <option value="Sexta">Sexta</option>
+              <option value="Sábado">Sábado</option>
+              <option value="Domingo">Domingo</option>
+            </select>
+            <select id="wkCategory" class="sm:col-span-3 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              <option value="Peito & Tríceps">Peito & Tríceps</option>
+              <option value="Costas & Bíceps">Costas & Bíceps</option>
+              <option value="Pernas & Glúteos">Pernas & Glúteos</option>
+              <option value="Ombros & Abdômen">Ombros & Abdômen</option>
+              <option value="Cardio">Cardio</option>
+              <option value="Full Body / Funcional">Full Body / Funcional</option>
+              <option value="Mobilidade / Alongamento">Mobilidade / Alongamento</option>
+              <option value="Outros">Outros</option>
+            </select>
+            <input id="wkExercise" required placeholder="Exercício (ex: Supino reto, Esteira...)" class="sm:col-span-3 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="wkSets" placeholder="Séries/Tempo (ex: 3x12)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-xl text-xs font-semibold accent-bg">+ Exercício</button>
+          </form>
+        </div>
+
+        <!-- Plano Semanal por Dia e Categoria -->
+        <div id="workoutPlanGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Histórico e Info do Plano -->
+        <div class="grid md:grid-cols-2 gap-5">
+          <div class="card-editorial p-6">
+            <h3 class="font-serif-title text-2xl font-semibold mb-3">Configuração atual</h3>
+            <div id="workoutPlanBox" class="text-sm text-[#57534E] space-y-1"></div>
+          </div>
+          <div class="card-editorial p-6">
+            <h3 class="font-serif-title text-2xl font-semibold mb-3">Histórico de check-ins</h3>
+            <div id="workoutHistory" class="space-y-2 text-sm"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. HÁBITOS -->
+      <section id="tab-habitos" class="app-tab hidden space-y-5">
+        <div>
+          <h1 class="font-serif-title text-4xl font-semibold">Hábitos</h1>
+          <p class="text-sm text-[#78716C]">Pequenas constâncias que transformam sua rotina.</p>
+        </div>
+        <div class="card-editorial p-6 space-y-4">
+          <form onsubmit="addHabit(event)" class="flex gap-2.5">
+            <input id="habitInput" required placeholder="Novo hábito diário (ex: Ler 20 min, Beber 2L de água)" class="flex-1 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold accent-bg">+ Hábito</button>
+          </form>
+          <div id="habitsList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- 7. ESTUDOS & TRILHAS -->
+      <section id="tab-estudos" class="app-tab hidden space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 class="font-serif-title text-4xl font-semibold">Estudos & Trilhas</h1>
+            <p class="text-sm text-[#78716C]">Suas matérias, base de estudos, cursos e trilhas divididos em <strong>Básico</strong>, <strong>Intermediário</strong> e <strong>Avançado</strong>.</p>
+          </div>
+          <button onclick="refreshStudiesLevelsAndSync()" class="px-4 py-2 rounded-full text-xs font-semibold accent-bg hover:opacity-90 transition">🔄 Atualizar & Classificar Níveis</button>
+        </div>
+        <div class="card-editorial p-6 space-y-4">
+          <form onsubmit="addStudyTrack(event)" class="flex flex-wrap gap-2.5">
+            <input id="studyTrackTitle" required placeholder="Nova matéria, curso ou trilha (ex: SQL, Python, Inglês...)" class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <select id="studyTrackLevel" class="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              <option value="Base / Geral">Base / Geral</option>
+              <option value="Básico">Básico</option>
+              <option value="Intermediário">Intermediário</option>
+              <option value="Avançado">Avançado</option>
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold accent-bg">+ Adicionar</button>
+          </form>
+          <div id="studiesContainer" class="grid md:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- 8. MATERIAIS DE ESTUDO COM ANÁLISE & DISTRIBUIÇÃO AUTOMÁTICA -->
+      <section id="tab-materiais" class="app-tab hidden space-y-5">
+        <div>
+          <h1 class="font-serif-title text-4xl font-semibold">Materiais de Estudo</h1>
+          <p class="text-sm text-[#78716C]">Ao adicionar um link ou PDF, o Fokko extrai os conteúdos que devem ser estudados e distribui automaticamente em <strong>Estudos & Trilhas</strong>, <strong>Cronograma</strong> e <strong>Calendário</strong>.</p>
+        </div>
+        <div class="card-editorial p-6 space-y-4">
+          <form onsubmit="addMaterialLink(event)" class="flex flex-wrap gap-2.5">
+            <input id="matTitle" required placeholder="Título do material (ex: Curso SQL Alura)" class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="matUrl" type="url" required placeholder="https://..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold accent-bg">+ Link & Distribuir</button>
+          </form>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FAF8F5] border border-dashed border-[#C96B84] text-xs font-semibold cursor-pointer hover:bg-[#F4F0EB] transition">
+              📎 Anexar PDF / TXT (extrai conteúdos e distribui)
+              <input type="file" accept=".pdf,.txt,.md,.png,.jpg,.jpeg" onchange="uploadMaterialFile(event)" class="hidden">
+            </label>
+            <span id="matAnalyzingBadge" class="hidden text-xs font-semibold accent-text">⏳ Analisando conteúdo e distribuindo...</span>
+          </div>
+          <div id="materialsList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- 9. FINANÇAS -->
+      <section id="tab-financas" class="app-tab hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="font-serif-title text-4xl font-semibold">Finanças</h1>
+            <p class="text-sm text-[#78716C]">Controle por mês com gráficos de entradas, saídas e categorias.</p>
+          </div>
+          <input type="month" id="finMonth" onchange="renderFinances()" class="px-3.5 py-2 rounded-xl bg-white border border-[#EAE4DC] text-sm font-medium">
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-4">
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Entradas no mês</div>
+            <div id="finIncome" class="font-serif-title text-3xl font-semibold text-[#16A34A] mt-1">R$ 0,00</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Saídas no mês</div>
+            <div id="finExpense" class="font-serif-title text-3xl font-semibold text-[#DC2626] mt-1">R$ 0,00</div>
+          </div>
+          <div class="card-editorial p-5">
+            <div class="text-[11px] uppercase tracking-wider text-[#78716C] font-semibold">Saldo do mês</div>
+            <div id="finBalance" class="font-serif-title text-3xl font-semibold mt-1">R$ 0,00</div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-5">
+          <div class="card-editorial p-6">
+            <h3 class="font-serif-title text-2xl font-semibold mb-3">Entradas vs Saídas</h3>
+            <div class="h-56"><canvas id="finBarChart"></canvas></div>
+          </div>
+          <div class="card-editorial p-6">
+            <h3 class="font-serif-title text-2xl font-semibold mb-3">Saídas por categoria</h3>
+            <div class="h-56 flex items-center justify-center"><canvas id="finPieChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card-editorial p-6 space-y-4">
+          <form onsubmit="addFinance(event)" class="grid sm:grid-cols-12 gap-2.5">
+            <input id="finDesc" required placeholder="Descrição (ex: Almoço, Salário)" class="sm:col-span-4 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <input id="finValue" type="number" step="0.01" min="0.01" required placeholder="Valor (R$)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            <select id="finCategory" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              <option value="Alimentação">Alimentação</option>
+              <option value="Transporte">Transporte</option>
+              <option value="Estudos">Estudos</option>
+              <option value="Lazer">Lazer</option>
+              <option value="Moradia">Moradia</option>
+              <option value="Salário / Renda">Salário / Renda</option>
+              <option value="Outros">Outros</option>
+            </select>
+            <select id="finType" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              <option value="expense">Saída</option>
+              <option value="income">Entrada</option>
+            </select>
+            <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-xl text-xs font-semibold accent-bg">+ Lançar</button>
+          </form>
+          <div id="finList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- 10. AJUSTES COMPLETO -->
+      <section id="tab-ajustes" class="app-tab hidden space-y-5">
+        <div>
+          <h1 class="font-serif-title text-4xl font-semibold">Ajustes</h1>
+          <p class="text-sm text-[#78716C]">Altere qualquer detalhe do seu perfil, foco, rotina, estudos, treinos, finanças e cor do Fokko.</p>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-5">
+          <div class="card-editorial p-6 space-y-4">
+            <h3 class="font-serif-title text-2xl font-semibold">Perfil & Foco</h3>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Seu nome</label>
+                <input id="cfgName" class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Ano de referência</label>
+                <input id="cfgYear" class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Foco principal</label>
+                <select id="cfgFocus" class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+                  <option value="Faculdade & Carreira">Faculdade & Carreira</option>
+                  <option value="Concursos Públicos">Concursos Públicos</option>
+                  <option value="Vestibular / ENEM">Vestibular / ENEM</option>
+                  <option value="Carreira & Tecnologia">Carreira & Tecnologia</option>
+                  <option value="Idiomas & Habilidades">Idiomas & Habilidades</option>
+                  <option value="Rotina, Saúde & Finanças">Rotina, Saúde & Finanças</option>
+                  <option value="Outro">Outro</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Turno principal</label>
+                <select id="cfgShift" class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+                  <option value="Manhã">Manhã</option>
+                  <option value="Tarde">Tarde</option>
+                  <option value="Noite">Noite</option>
+                  <option value="Integral">Integral / Flexível</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#57534E] mb-1">O que você quer estudar / Instituição / Prova alvo</label>
+              <input id="cfgInstitution" placeholder="Ex: ADS, Inteligência de Dados, Inglês..." class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#57534E] mb-1">Meta principal do ano</label>
+              <input id="cfgGoal" class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#57534E] mb-2">Cor de destaque do painel</label>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button type="button" onclick="applyAndSaveAccent('#C96B84')" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-[#EAE4DC]" style="background:#C96B84"></button>
+                <button type="button" onclick="applyAndSaveAccent('#6B9080')" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-[#EAE4DC]" style="background:#6B9080"></button>
+                <button type="button" onclick="applyAndSaveAccent('#5B84B1')" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-[#EAE4DC]" style="background:#5B84B1"></button>
+                <button type="button" onclick="applyAndSaveAccent('#D97757')" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-[#EAE4DC]" style="background:#D97757"></button>
+                <button type="button" onclick="applyAndSaveAccent('#8B7AA8')" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-[#EAE4DC]" style="background:#8B7AA8"></button>
+                <input type="color" id="cfgColorPicker" onchange="applyAndSaveAccent(this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="card-editorial p-6 space-y-4">
+            <h3 class="font-serif-title text-2xl font-semibold">Rotina, Treino & Finanças</h3>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Meta diária de foco (horas)</label>
+                <input id="cfgHours" type="number" min="1" max="16" class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#57534E] mb-1">Horário limite de descanso</label>
+                <input id="cfgRestTime" type="time" class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-medium text-[#57534E]">Dias livres / descanso (até 3)</label>
+                <span id="cfgRestDaysCounter" class="text-[11px] font-semibold accent-text">0 / 3</span>
+              </div>
+              <div class="flex flex-wrap gap-2 text-xs" id="cfgRestDaysWrap">
+                <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Seg" onchange="limitRestDays(this,'cfgRestDaysWrap','cfgRestDaysCounter')" class="mr-1">Seg</label>
+                <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Ter" onchange="limitRestDays(this,'cfgRestDaysWrap','cfgRestDaysCounter')" class="mr-1">Ter</label>
+                <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Qua" onchange="limitRestDays(this,'cfgRestDaysWrap','cfgRestDaysCounter')" class="mr-1">Qua</label>
+                <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Qui" onchange="limitRestDays(this,'cfgRestDaysWrap','cfgRestDaysCounter')" class="mr-1">Qui</label>
+                <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Sex" onchange="limitRestDays(this,'cfgRestDaysWrap','cfgRestDaysCounter')" class="mr-1">Sex</label>
+                <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Sáb" onchange="limitRestDays(this,'cfgRestDaysWrap','cfgRestDaysCounter')" class="mr-1">Sáb</label>
+                <label class="px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] cursor-pointer"><input type="checkbox" value="Dom" onchange="limitRestDays(this,'cfgRestDaysWrap','cfgRestDaysCounter')" class="mr-1">Dom</label>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] space-y-2.5">
+              <label class="flex items-center gap-2 text-xs font-semibold text-[#2D2A26] cursor-pointer">
+                <input type="checkbox" id="cfgHasWorkout"> Plano de treino ativo
+              </label>
+              <div class="grid sm:grid-cols-3 gap-2">
+                <input id="cfgWorkoutType" placeholder="Modalidade" class="px-3 py-2 rounded-lg bg-white border border-[#EAE4DC] text-xs">
+                <input id="cfgWorkoutDays" placeholder="Dias" class="px-3 py-2 rounded-lg bg-white border border-[#EAE4DC] text-xs">
+                <input id="cfgWorkoutTime" placeholder="Horário" class="px-3 py-2 rounded-lg bg-white border border-[#EAE4DC] text-xs">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-[#57534E] mb-1">Meta de economia mensal (R$)</label>
+              <input id="cfgSavingGoal" type="number" step="0.01" min="0" class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] text-sm">
+            </div>
+
+            <button onclick="saveSettings()" class="w-full py-2.5 rounded-xl text-xs font-semibold accent-bg">Salvar todas as alterações</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-[#2D2A26] text-white text-xs font-medium shadow-lg"></div>
+
+  <script>
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const USERS_KEY = 'fokko_users_db_v3';
+    const SESSION_KEY = 'fokko_current_session_v3';
+
+    let currentStep = 1;
+    let chosenAccent = '#C96B84';
+    let currentUserEmail = localStorage.getItem(SESSION_KEY) || null;
+    let usersDB = JSON.parse(localStorage.getItem(USERS_KEY) || '{}');
+
+    let calViewYear = new Date().getFullYear();
+    let calViewMonth = new Date().getMonth();
+    let selectedCalDate = getTodayISO();
+
+    let finBarInstance = null;
+    let finPieInstance = null;
+
+    // Dicionário inteligente de categorização + tópicos reais para estudo (extraídos do conteúdo, sem usar nome de arquivo)
+    const KEYWORD_CATEGORIES = [
+      {
+        category: 'Banco de Dados & SQL',
+        keywords: ['sql', 'banco de dados', 'sgbd', 'nosql', 'postgres', 'mysql', 'modelagem', 'normalização', 'cte'],
+        topics: [
+          'Conceitos de SGBD, tabelas, registros e chaves',
+          'Modelagem de dados: ER, cardinalidade e normalização',
+          'SQL: SELECT, WHERE, ORDER BY e agregações',
+          'SQL: JOINs, subconsultas e CTEs',
+          'SQL Avançado: Window Functions e otimização',
+          'Bancos relacionais vs NoSQL e propriedades ACID'
+        ]
+      },
+      {
+        category: 'Python & Programação',
+        keywords: ['python', 'java', 'javascript', 'programação', 'algoritmo', 'api', 'fastapi', 'spring', 'git', 'docker', 'kubernetes', 'pandas', 'numpy'],
+        topics: [
+          'Lógica de programação, algoritmos e estruturas de dados',
+          'Python para dados: NumPy e Pandas',
+          'Python: SciPy, statsmodels e scikit-learn',
+          'Consumo e criação de APIs REST',
+          'Controle de versão com Git e GitHub',
+          'Testes unitários, Docker e Kubernetes'
+        ]
+      },
+      {
+        category: 'Inteligência de Dados & BI',
+        keywords: ['dados', 'power bi', 'dax', 'etl', 'elt', 'spark', 'airflow', 'kafka', 'data lake', 'warehouse', 'business intelligence', 'analytics'],
+        topics: [
+          'Data Warehouse, Data Lake, Lakehouse e Data Mesh',
+          'Modelagem dimensional: esquema estrela e floco de neve',
+          'ETL e ELT: pipelines em lote e streaming',
+          'Apache Airflow, Kafka e Spark',
+          'Power BI: modelagem, medidas e DAX',
+          'Visualização de dados, KPIs e Storytelling'
+        ]
+      },
+      {
+        category: 'Inteligência Artificial & ML',
+        keywords: ['inteligência artificial', 'machine learning', 'deep learning', 'llm', 'rag', 'prompt', 'ia generativa', 'scikit'],
+        topics: [
+          'IA, Machine Learning e Deep Learning: fundamentos',
+          'Aprendizado supervisionado, não supervisionado e reforço',
+          'Métricas de modelos: F1, ROC-AUC, matriz de confusão e RMSE',
+          'IA Generativa, LLMs e engenharia de prompts',
+          'Embeddings, RAG e agentes de IA',
+          'Alucinações, vieses, ética e supervisão humana'
+        ]
+      },
+      {
+        category: 'Segurança da Informação & LGPD',
+        keywords: ['segurança da informação', 'cibernética', 'lgpd', 'criptografia', 'ransomware', 'phishing', 'firewall', 'zero trust', 'devsecops'],
+        topics: [
+          'Tríade CID: confidencialidade, integridade e disponibilidade',
+          'Autenticação, MFA, controle de acesso e privilégio mínimo',
+          'Ameaças: malware, ransomware, phishing e engenharia social',
+          'Criptografia, firewall, backup e resposta a incidentes',
+          'LGPD (Lei 13.709/2018): princípios, bases legais e direitos',
+          'DevSecOps, nuvem e arquitetura Zero Trust'
+        ]
+      },
+      {
+        category: 'Matemática, Estatística & RLM',
+        keywords: ['raciocínio lógico', 'estatística', 'probabilidade', 'econometria', 'matemática financeira', 'juros', 'amortização', 'vpl', 'tir'],
+        topics: [
+          'Lógica proposicional, tabelas-verdade e Leis de De Morgan',
+          'Análise combinatória e probabilidade',
+          'Estatística descritiva: média, moda, mediana e dispersão',
+          'Inferência estatística, testes de hipóteses e regressão',
+          'Juros simples, compostos e descontos',
+          'Sistemas de amortização (SAC/Price), VPL e TIR'
+        ]
+      },
+      {
+        category: 'Língua Portuguesa',
+        keywords: ['língua portuguesa', 'português', 'interpretação de texto', 'ortografia', 'coesão', 'sintaxe', 'crase', 'redação'],
+        topics: [
+          'Compreensão e interpretação de textos',
+          'Mecanismos de coesão, coerência e conectores',
+          'Concordância verbal e nominal',
+          'Regência verbal, nominal e emprego da crase',
+          'Pontuação e colocação pronominal',
+          'Reescrita de frases e redação dissertativo-argumentativa'
+        ]
+      },
+      {
+        category: 'Língua Inglesa',
+        keywords: ['inglês', 'english', 'língua inglesa'],
+        topics: [
+          'Leitura e interpretação de textos técnicos em inglês',
+          'Vocabulário essencial e falsos cognatos',
+          'Identificação de ideias principais e inferências'
+        ]
+      },
+      {
+        category: 'Direito & Legislação',
+        keywords: ['direito constitucional', 'direito administrativo', 'lei nº', 'licitação', '8.112', '14.133', 'improbidade', 'ética pública'],
+        topics: [
+          'Constituição Federal: princípios e direitos fundamentais',
+          'Atos administrativos: requisitos, atributos e invalidação',
+          'Lei 8.112/1990: provimento, vacância e regime disciplinar',
+          'Lei de Improbidade Administrativa (Lei 8.429/1992)',
+          'Lei de Licitações e Contratos (Lei 14.133/2021)',
+          'Ética no serviço público (Decreto 1.171/1994)'
+        ]
+      },
+      {
+        category: 'Gestão & Finanças Públicas',
+        keywords: ['gestão pública', 'gestão de pessoas', 'orçamento', 'logística', 'patrimonial', 'contabilidade', 'finanças', 'sistema financeiro'],
+        topics: [
+          'Orçamento público: PPA, LDO e LOA',
+          'Estágios da despesa: empenho, liquidação e pagamento',
+          'Lei de Responsabilidade Fiscal (LC 101/2000)',
+          'Gestão de pessoas, desempenho e governança pública',
+          'Gestão logística, estoques e patrimônio',
+          'Contabilidade aplicada ao setor público'
+        ]
+      }
+    ];
+
+
+    // ==================== CLASSIFICAÇÃO AUTOMÁTICA DE NÍVEL (Básico / Intermediário / Avançado) ====================
+    const LEVEL_KEYWORDS = {
+      'Avançado': [
+        'avançado', 'avancado', 'especializado', 'complexo', 'aprofundado', 'otimização', 'otimizacao',
+        'performance', 'desempenho', 'arquitetura', 'escalabilidade', 'resiliência', 'resiliencia',
+        'governança', 'governanca', 'estratégia', 'estrategia', 'auditoria', 'conformidade', 'compliance',
+        'segurança avançada', 'seguranca avancada', 'infraestrutura', 'orquestração', 'orquestracao',
+        'distribuído', 'distribuido', 'alta disponibilidade', 'tuning', 'refatoração', 'refatoracao',
+        'diagnóstico', 'diagnostico', 'avaliação crítica', 'avaliacao critica', 'inferência', 'inferencia',
+        'preditivo', 'prescritivo', 'simulação', 'simulacao', 'nível 3', 'nivel 3', 'módulo 3', 'modulo 3',
+        'window function', 'window functions', 'índice', 'indice', 'particionamento', 'plano de execução',
+        'acid', 'nosql', 'lakehouse', 'data mesh', 'airflow', 'kafka', 'spark', 'hadoop', 'docker',
+        'kubernetes', 'ci/cd', 'microsserviços', 'microsservicos', 'ddd', 'clean architecture', 'mlops',
+        'mlflow', 'deep learning', 'transformer', 'embedding', 'rag', 'fine-tuning', 'agentes de ia',
+        'guardrails', 'zero trust', 'devsecops', 'sast', 'pós-quântica', 'reescrita', 'discursiva',
+        'parecer', 'jurisprudência', 'jurisprudencia', 'súmula', 'sumula', 'econometria', 'séries temporais',
+        'series temporais', 'arima', 'var', 'inferência causal', 'vpl', 'tir', 'sac', 'price',
+        'controle externo', 'accountability', 'risco sistêmico', 'alucinações', 'vieses'
+      ],
+      'Intermediário': [
+        'intermediário', 'intermediario', 'aplicação', 'aplicacao', 'prática', 'pratica', 'modelagem',
+        'análise', 'analise', 'construção', 'construcao', 'desenvolvimento', 'implementação', 'implementacao',
+        'integração', 'integracao', 'procedimentos', 'técnicas', 'tecnicas', 'métodos', 'metodos',
+        'critérios', 'criterios', 'regras', 'normas', 'comparação', 'comparacao', 'relações', 'relacoes',
+        'estudo de caso', 'resolução', 'resolucao', 'exercícios', 'exercicios', 'processo', 'fluxo',
+        'ciclo', 'gestão', 'gestao', 'controle', 'monitoramento', 'validação', 'validacao',
+        'boas práticas', 'boas praticas', 'nível 2', 'nivel 2', 'módulo 2', 'modulo 2',
+        'join', 'joins', 'subconsulta', 'subquery', 'cte', 'normalização', 'normalizacao',
+        'pandas', 'numpy', 'api rest', 'fastapi', 'spring boot', 'crud', 'branch', 'merge',
+        'pull request', 'etl', 'elt', 'dax', 'kpi', 'dashboard', 'teste unitário', 'teste unitario',
+        'regressão', 'regressao', 'classificação', 'classificacao', 'concordância', 'concordancia',
+        'regência', 'regencia', 'crase', 'coesão', 'coesao', 'juros compostos', 'desconto',
+        'probabilidade', 'combinatória', 'combinatoria', 'atos administrativos', 'licitação', 'licitacao',
+        'orçamento', 'orcamento', 'ppa', 'ldo', 'loa', 'lgpd', 'mfa', 'criptografia', 'firewall'
+      ],
+      'Básico': [
+        'básico', 'basico', 'introdução', 'introducao', 'fundamentos', 'noções', 'nocoes',
+        'conceitos', 'iniciante', 'início', 'inicio', 'primeiros passos', 'definição', 'definicao',
+        'visão geral', 'visao geral', 'estrutura', 'princípios', 'principios', 'essencial',
+        'guia rápido', 'guia rapido', 'glossário', 'glossario', 'terminologia', 'tipos',
+        'classificação', 'classificacao', 'características', 'caracteristicas', 'objetivos',
+        'importância', 'importancia', 'histórico', 'historico', 'evolução', 'evolucao',
+        'panorâmica', 'panoramica', 'elementar', 'nível 1', 'nivel 1', 'módulo 1', 'modulo 1',
+        'select', 'where', 'lógica', 'logica', 'variáveis', 'variaveis', 'sintaxe', 'tabela',
+        'campo', 'registro', 'csv', 'json', 'git init', 'commit', 'html', 'css', 'gráfico simples',
+        'grafico simples', 'ortografia', 'acentuação', 'acentuacao', 'classes de palavras',
+        'juros simples', 'porcentagem', 'regra de três', 'média', 'moda', 'mediana',
+        'direitos fundamentais', 'art. 1º', 'ética', 'etica', 'tríade cid'
+      ]
+    };
+
+    const LEVEL_ORDER = { 'Básico': 1, 'Intermediário': 2, 'Avançado': 3, 'Base / Geral': 2 };
+
+    function detectLevelFromText(text) {
+      const lower = (text || '').toLowerCase();
+      if (LEVEL_KEYWORDS['Avançado'].some(kw => lower.includes(kw))) return 'Avançado';
+      if (LEVEL_KEYWORDS['Intermediário'].some(kw => lower.includes(kw))) return 'Intermediário';
+      if (LEVEL_KEYWORDS['Básico'].some(kw => lower.includes(kw))) return 'Básico';
+      return 'Básico';
+    }
+
+    function detectPlatformFromUrl(url) {
+      const u = (url || '').toLowerCase();
+      if (u.includes('t.me') || u.includes('telegram')) return 'Telegram';
+      if (u.includes('alura.com')) return 'Alura';
+      if (u.includes('udemy.com')) return 'Udemy';
+      if (u.includes('youtube.com') || u.includes('youtu.be')) return 'YouTube';
+      if (u.includes('coursera.org')) return 'Coursera';
+      if (u.includes('dio.me')) return 'DIO';
+      if (u.includes('rocketseat.com')) return 'Rocketseat';
+      if (u.includes('notion.so') || u.includes('notion.site')) return 'Notion';
+      if (u.includes('drive.google.com') || u.includes('docs.google.com')) return 'Google Drive';
+      if (u.includes('github.com')) return 'GitHub';
+      if (u.includes('khanacademy.org')) return 'Khan Academy';
+      return 'Link Web';
+    }
+
+    function getTodayISO() { return new Date().toISOString().split('T')[0]; }
+    function getCurrentMonthISO() { return getTodayISO().slice(0, 7); }
+    function formatBRL(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function setAccentCSS(hex) {
+      document.documentElement.style.setProperty('--accent', hex);
+      const r = parseInt(hex.slice(1,3), 16), g = parseInt(hex.slice(3,5), 16), b = parseInt(hex.slice(5,7), 16);
+      document.documentElement.style.setProperty('--accent-soft', `rgba(${r},${g},${b},0.13)`);
+    }
+    function previewAccent(hex) {
+      chosenAccent = hex;
+      document.getElementById('regColorPicker').value = hex;
+      setAccentCSS(hex);
+    }
+    function applyAndSaveAccent(hex) {
+      const u = getCurrentUser(); if (!u) return;
+      u.profile.accent = hex;
+      document.getElementById('cfgColorPicker').value = hex;
+      setAccentCSS(hex);
+      saveDB('Cor atualizada!');
+      renderFinances();
+    }
+
+    function limitRestDays(cb, wrapId, counterId) {
+      const checked = document.querySelectorAll(`#${wrapId} input:checked`);
+      if (checked.length > 3) {
+        cb.checked = false;
+        showToast('Você pode selecionar no máximo 3 dias livres.');
+      }
+      const count = document.querySelectorAll(`#${wrapId} input:checked`).length;
+      document.getElementById(counterId).textContent = `${count} / 3`;
+    }
+
+    function saveDB(msg) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(usersDB));
+      if (msg) showToast(msg);
+      if (currentUserEmail && usersDB[currentUserEmail]) updateDashboard();
+    }
+    function getCurrentUser() { return currentUserEmail ? usersDB[currentUserEmail] : null; }
+
+    function showAuthMode(mode) {
+      document.getElementById('loginBox').classList.toggle('hidden', mode !== 'login');
+      document.getElementById('registerBox').classList.toggle('hidden', mode !== 'register');
+      if (mode === 'register') { currentStep = 1; updateRegStepUI(); }
+    }
+    function toggleWorkoutFields() {
+      document.getElementById('regWorkoutFields').classList.toggle('hidden', !document.getElementById('regHasWorkout').checked);
+    }
+    function updateRegStepUI() {
+      const subtitles = [
+        'Passo 1 de 4 — Sua conta & visual',
+        'Passo 2 de 4 — Seu foco & rotina',
+        'Passo 3 de 4 — Estudos, faculdade & treinos',
+        'Passo 4 de 4 — Finanças & materiais'
+      ];
+      document.querySelectorAll('.reg-step').forEach((el, idx) => el.classList.toggle('hidden', idx + 1 !== currentStep));
+      document.getElementById('stepSubtitle').textContent = subtitles[currentStep - 1];
+      document.getElementById('stepBadge').textContent = `${currentStep} / 4`;
+      document.getElementById('regProgressBar').style.width = `${currentStep * 25}%`;
+      document.getElementById('btnPrevStep').classList.toggle('invisible', currentStep === 1);
+      document.getElementById('btnSkipStep').classList.toggle('hidden', currentStep < 3 || currentStep === 4);
+      document.getElementById('btnNextStep').classList.toggle('hidden', currentStep === 4);
+      document.getElementById('btnFinishReg').classList.toggle('hidden', currentStep !== 4);
+    }
+    function changeRegStep(dir) {
+      const err = document.getElementById('regError');
+      err.classList.add('hidden');
+      if (dir === 1 && currentStep === 1) {
+        const name = document.getElementById('regName').value.trim();
+        const email = document.getElementById('regEmail').value.trim().toLowerCase();
+        const pass = document.getElementById('regPass').value;
+        if (!name || !email || pass.length < 4) {
+          err.textContent = 'Preencha nome, e-mail válido e senha (mín. 4 caracteres).';
+          err.classList.remove('hidden'); return;
+        }
+        if (usersDB[email]) {
+          err.textContent = 'Já existe uma conta com este e-mail.';
+          err.classList.remove('hidden'); return;
+        }
+      }
+      currentStep = Math.max(1, Math.min(4, currentStep + dir));
+      updateRegStepUI();
+    }
+
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('regPass').value;
+      const year = document.getElementById('regYear').value.trim() || '2027';
+      const focus = document.getElementById('regFocus').value;
+      const shift = document.getElementById('regShift').value;
+      const mainGoal = document.getElementById('regGoal').value.trim() || 'Organizar minha rotina e evoluir nos estudos';
+      const hours = document.getElementById('regHours').value || '3';
+      const restTime = document.getElementById('regRestTime').value || '21:00';
+      const restDays = Array.from(document.querySelectorAll('#regRestDaysWrap input:checked')).map(i => i.value);
+      const institution = document.getElementById('regInstitution').value.trim();
+      const subjectsRaw = document.getElementById('regSubjects').value.split(',').map(s => s.trim()).filter(Boolean);
+      const coursesRaw = document.getElementById('regCourses').value.split(',').map(s => s.trim()).filter(Boolean);
+      const hasWorkout = document.getElementById('regHasWorkout').checked;
+      const workoutType = document.getElementById('regWorkoutType').value.trim() || 'Treino';
+      const workoutDays = document.getElementById('regWorkoutDays').value.trim() || 'Seg, Qua, Sex';
+      const workoutTime = document.getElementById('regWorkoutTime').value.trim() || '20h–21h';
+      const income = parseFloat(document.getElementById('regIncome').value) || 0;
+      const savingGoal = parseFloat(document.getElementById('regSavingGoal').value) || 0;
+      const linksRaw = document.getElementById('regLinks').value.split('\n').map(l => l.trim()).filter(Boolean);
+
+      const studyPool = [...subjectsRaw, ...coursesRaw];
+      const daysShort = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+      const fullDays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+
+      const schedule = fullDays.map((d, idx) => {
+        const isRest = restDays.includes(daysShort[idx]);
+        const topic = studyPool.length ? studyPool[idx % studyPool.length] : 'Estudos gerais';
+        return {
+          day: d,
+          morning: isRest ? 'Descanso' : (shift === 'Manhã' ? `Estudar: ${topic}` : 'Livre / Faculdade'),
+          afternoon: isRest ? 'Descanso' : (shift === 'Tarde' ? `Estudar: ${topic}` : 'Prática / Revisão'),
+          night: isRest ? 'Descanso' : (shift === 'Noite' ? `Estudar: ${topic} | Descanso às ${restTime}` : `Descanso às ${restTime}`),
+          restMorning: isRest,
+          restAfternoon: isRest,
+          restNight: isRest
+        };
+      });
+
+      const curMonth = getCurrentMonthISO();
+      const finances = [];
+      if (income > 0) finances.push({ id: 'f_init', month: curMonth, desc: 'Renda / Orçamento mensal', value: income, category: 'Salário / Renda', type: 'income' });
+
+      const studies = [
+        ...subjectsRaw.map((s, i) => ({ id: 'st_s_' + i, title: s, level: 'Base / Geral', items: [] })),
+        ...coursesRaw.map((c, i) => ({ id: 'st_c_' + i, title: c, level: 'Básico', items: [] }))
+      ];
+
+      usersDB[email] = {
+        password: pass,
+        profile: { name, email, year, focus, shift, mainGoal, hours, restTime, restDays, institution, accent: chosenAccent, savingGoal },
+        schedule,
+        freeDates: {},
+        calendarTasks: { [getTodayISO()]: [{ id: 't1', title: `Revisar: ${studyPool[0] || mainGoal}`, time: '', done: false }] },
+        uniSubjects: subjectsRaw.map((s, i) => ({ id: 'u' + i, name: s, prof: institution || '—', room: '', ch: 60, av1: '', av2: '', av3: '', absences: 0 })),
+        uniExams: [],
+        workout: { enabled: hasWorkout, type: workoutType, days: workoutDays, time: workoutTime, history: [] },
+        habits: [
+          { id: 'h1', text: `Cumprir ${hours}h de foco`, done: false },
+          { id: 'h2', text: `Descansar a partir das ${restTime}`, done: false }
+        ],
+        studies,
+        materials: linksRaw.map((url, i) => ({ id: 'm' + i, title: 'Material inicial ' + (i + 1), url, type: 'link', categories: [] })),
+        finances
+      };
+
+      currentUserEmail = email;
+      localStorage.setItem(SESSION_KEY, email);
+      saveDB('Bem-vindo(a) ao Fokko!');
+      openApp();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value;
+      const err = document.getElementById('loginError');
+      if (!usersDB[email] || usersDB[email].password !== pass) {
+        err.textContent = 'E-mail ou senha incorretos neste navegador.';
+        err.classList.remove('hidden'); return;
+      }
+      err.classList.add('hidden');
+      currentUserEmail = email;
+      localStorage.setItem(SESSION_KEY, email);
+      openApp();
+    }
+    function handleLogout() {
+      currentUserEmail = null;
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      showAuthMode('login');
+      showToast('Você saiu da sua conta. Seus dados continuam salvos.');
+    }
+
+    function openApp() {
+      const u = getCurrentUser(); if (!u) return;
+      setAccentCSS(u.profile.accent || '#C96B84');
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('finMonth').value = getCurrentMonthISO();
+      renderAll();
+    }
+
+    function switchTab(id) {
+      document.querySelectorAll('.app-tab').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + id).classList.remove('hidden');
+      document.querySelectorAll('.sidebar-link').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+      if (window.innerWidth < 1024) document.getElementById('sidebar').classList.add('hidden');
+      if (id === 'financas') renderFinances();
+    }
+    document.querySelectorAll('.sidebar-link').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    // ==================== MOTOR DE ANÁLISE & DISTRIBUIÇÃO AUTOMÁTICA (COM PROTEÇÃO CONTRA HASH/UUID) ====================
+    function isLikelyHashOrId(str) {
+      const clean = (str || '').replace(/\.(pdf|txt|md|png|jpg|jpeg)$/i, '').trim();
+      if (!clean) return true;
+      // Detecta hashes hexadecimais, UUIDs ou sequências longas sem espaços com muitos números
+      if (/^[a-f0-9_-]{10,}$/i.test(clean)) return true;
+      if (!clean.includes(' ') && clean.length >= 14 && (clean.match(/\d/g) || []).length >= 4) return true;
+      return false;
+    }
+
+    function detectCategoriesFromText(text, fallbackTitle) {
+      const lower = (text + ' ' + fallbackTitle).toLowerCase();
+      const matched = [];
+      KEYWORD_CATEGORIES.forEach(group => {
+        if (group.keywords.some(kw => lower.includes(kw))) {
+          matched.push(group.category);
+        }
+      });
+      if (!matched.length) {
+        const clean = (fallbackTitle || '').replace(/\.(pdf|txt|md|png|jpg|jpeg)$/i, '').trim();
+        if (isLikelyHashOrId(clean)) {
+          return ['Material sem categoria'];
+        }
+        return [clean.slice(0, 32)];
+      }
+      return matched;
+    }
+
+    function getTopicsForCategory(cat) {
+      const found = KEYWORD_CATEGORIES.find(g => g.category.toLowerCase() === (cat || '').toLowerCase());
+      if (found && Array.isArray(found.topics) && found.topics.length) return found.topics;
+      return [
+        `Fundamentos de ${cat}`,
+        `Prática e exercícios de ${cat}`,
+        `Revisão de ${cat}`
+      ];
+    }
+
+    function distributeTopicsToSystem(sourceTitle, categories) {
+      const u = getCurrentUser();
+      if (!u || !categories.length) return 0;
+
+      const cleanCats = categories.filter(c => c && c !== 'Material sem categoria');
+      if (!cleanCats.length) return 0;
+
+      // 1) Cria ou atualiza em Estudos & Trilhas usando os CONTEÚDOS REAIS + NÍVEL AUTOMÁTICO
+      const allNewTopics = [];
+      cleanCats.forEach(cat => {
+        let track = u.studies.find(s => s.title.toLowerCase() === cat.toLowerCase());
+        if (!track) {
+          track = { id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2,5), title: cat, level: detectLevelFromText(cat + ' ' + sourceTitle), items: [] };
+          u.studies.push(track);
+        }
+        const topics = getTopicsForCategory(cat);
+        topics.forEach(topic => {
+          const lvl = detectLevelFromText(topic);
+          if (!track.items.some(i => i.text.toLowerCase() === topic.toLowerCase())) {
+            track.items.push({ id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), text: topic, level: lvl, done: false });
+          }
+          allNewTopics.push({ cat, topic, level: lvl });
+        });
+        // Ordena os tópicos da trilha: Básico -> Intermediário -> Avançado
+        track.items.sort((a, b) => (LEVEL_ORDER[a.level] || 1) - (LEVEL_ORDER[b.level] || 1));
+      });
+
+      // Ordena todos os novos tópicos na progressão Básico -> Intermediário -> Avançado
+      allNewTopics.sort((a, b) => (LEVEL_ORDER[a.level] || 1) - (LEVEL_ORDER[b.level] || 1));
+
+      // 2) Sincroniza também na lista do Cronograma (sem duplicar)
+      const sList = ensureScheduleList(u);
+      allNewTopics.forEach(({ cat, topic, level }) => {
+        if (!sList.some(x => x.title.toLowerCase() === topic.toLowerCase() && x.category === cat)) {
+          sList.push({ id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), title: topic, category: cat, level: level, day: '', done: false });
+        }
+      });
+
+      // 3) Distribui AUTOMATICAMENTE ao longo dos dias do ano (pulando dias livres/descanso)
+      const restMap = { 'Dom': 0, 'Seg': 1, 'Ter': 2, 'Qua': 3, 'Qui': 4, 'Sex': 5, 'Sáb': 6 };
+      const restWeekdays = new Set((u.profile.restDays || []).map(d => restMap[d]).filter(n => n !== undefined));
+      const baseDate = new Date();
+      let topicIdx = 0;
+
+      for (let offset = 0; offset < 365 && topicIdx < allNewTopics.length; offset++) {
+        const d = new Date(baseDate);
+        d.setDate(baseDate.getDate() + offset);
+        const iso = d.toISOString().split('T')[0];
+
+        // Respeita dias marcados como livres no calendário ou nos ajustes
+        if (u.freeDates && u.freeDates[iso]) continue;
+        if (restWeekdays.has(d.getDay())) continue;
+
+        if (!u.calendarTasks[iso]) u.calendarTasks[iso] = [];
+        // Não sobrecarrega um mesmo dia: no máximo 2 tópicos automáticos por dia
+        if (u.calendarTasks[iso].length >= 2) continue;
+
+        const { cat, topic } = allNewTopics[topicIdx];
+        const taskTitle = `${cat}: ${topic}`;
+        if (!u.calendarTasks[iso].some(t => t.title.toLowerCase() === taskTitle.toLowerCase())) {
+          u.calendarTasks[iso].push({
+            id: 't_' + Date.now() + '_' + offset + '_' + topicIdx,
+            title: taskTitle,
+            time: u.profile.shift || '',
+            done: false
+          });
+          topicIdx++;
+        }
+      }
+
+      return allNewTopics.length;
+    }
+
+    async function extractPdfText(file) {
+      if (typeof pdfjsLib === 'undefined') return '';
+      try {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        const maxPages = Math.min(pdf.numPages, 100);
+        let fullText = '';
+        for (let i = 1; i <= maxPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          fullText += ' ' + content.items.map(it => it.str).join(' ');
+        }
+        return fullText;
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function addMaterialLink(e) {
+      e.preventDefault();
+      const title = document.getElementById('matTitle').value.trim();
+      const url = document.getElementById('matUrl').value.trim();
+      let categories = detectCategoriesFromText(url, title);
+      if (categories.length === 1 && categories[0] === 'Material sem categoria') {
+        const manual = prompt(`Não foi possível identificar a matéria de "${title}".\nDigite a categoria/matéria (ex: SQL, Português, Direito):`, 'Estudos Gerais');
+        if (manual && manual.trim()) categories = [manual.trim()];
+      }
+      const platform = detectPlatformFromUrl(url);
+      getCurrentUser().materials.push({ id: 'm' + Date.now(), title, url, type: 'link', platform, categories });
+      const total = distributeTopicsToSystem(title, categories);
+      document.getElementById('matTitle').value = '';
+      document.getElementById('matUrl').value = '';
+      saveDB(`Link salvo e distribuído (${total} conteúdos) em Estudos & Trilhas, Cronograma e ao longo do Calendário!`);
+      renderAll();
+    }
+
+    async function uploadMaterialFile(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const badge = document.getElementById('matAnalyzingBadge');
+      badge.classList.remove('hidden');
+      let text = '';
+      if (f.name.toLowerCase().endsWith('.pdf')) {
+        text = await extractPdfText(f);
+      } else if (f.name.toLowerCase().endsWith('.txt') || f.name.toLowerCase().endsWith('.md')) {
+        text = await f.text();
+      }
+      let categories = detectCategoriesFromText(text, f.name);
+      badge.classList.add('hidden');
+      e.target.value = '';
+
+      if (categories.length === 1 && categories[0] === 'Material sem categoria') {
+        const manual = prompt(`Não foi possível extrair texto automático de "${f.name}".\nQual é a matéria/categoria que você quer estudar deste material? (separe por vírgula se houver mais de uma)`, '');
+        if (manual && manual.trim()) {
+          categories = manual.split(',').map(s => s.trim()).filter(Boolean);
+        } else {
+          categories = ['Estudos Gerais'];
+        }
+      }
+
+      getCurrentUser().materials.push({
+        id: 'm' + Date.now(), title: f.name, size: Math.round(f.size / 1024) + ' KB',
+        type: 'file', categories
+      });
+      const total = distributeTopicsToSystem(f.name, categories);
+      saveDB(`Arquivo analisado! ${total} conteúdo(s) extraído(s) e distribuído(s) em Estudos & Trilhas, Cronograma e ao longo do Calendário!`);
+      renderAll();
+    }
+
+    function reAnalyzeMaterial(id) {
+      const u = getCurrentUser();
+      const m = u.materials.find(x => x.id === id);
+      if (!m) return;
+      let categories = (m.categories && m.categories.length) ? m.categories : detectCategoriesFromText(m.url || '', m.title);
+      if (categories.length === 1 && categories[0] === 'Material sem categoria') {
+        const manual = prompt(`Defina a matéria/categoria para "${m.title}" (separe por vírgula se houver mais de uma):`, '');
+        if (manual && manual.trim()) {
+          categories = manual.split(',').map(s => s.trim()).filter(Boolean);
+        } else {
+          return;
+        }
+      }
+      m.categories = categories;
+      const total = distributeTopicsToSystem(m.title, categories);
+      saveDB(`${total} conteúdo(s) distribuído(s) em Estudos & Trilhas, Cronograma e ao longo do Calendário!`);
+      renderAll();
+    }
+
+    function renderMaterials() {
+      const u = getCurrentUser();
+      document.getElementById('materialsList').innerHTML = u.materials.length ? u.materials.map(m => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+          <div class="text-sm space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              ${m.type==='link'?`<a href="${m.url}" target="_blank" class="accent-text font-medium hover:underline">🔗 ${m.title}</a>`:`<span>📎 ${m.title} <small class="text-[#78716C]">(${m.size||''})</small></span>`}
+              ${m.platform ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#2D2A26] text-white font-semibold">${m.platform}</span>` : ''}
+            </div>
+            ${m.categories && m.categories.length ? `<div class="flex flex-wrap gap-1">${m.categories.map(c=>`<span class="text-[10px] px-2 py-0.5 rounded-full accent-soft-bg font-medium">${c}</span>`).join('')}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="reAnalyzeMaterial('${m.id}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white border border-[#EAE4DC] hover:border-[#C96B84] transition">⚡ Analisar & Distribuir</button>
+            <button onclick="delMat('${m.id}')" class="text-xs text-rose-500 px-1">✕</button>
+          </div>
+        </div>`).join('') : '<p class="text-xs text-[#78716C]">Nenhum material adicionado ainda.</p>';
+    }
+    function delMat(id) { const u = getCurrentUser(); u.materials = u.materials.filter(x => x.id !== id); saveDB(); renderMaterials(); }
+
+    // ==================== DEMAIS FUNÇÕES DO PAINEL ====================
+    function updateDashboard() {
+      const u = getCurrentUser(); if (!u) return;
+      const dateStr = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+      document.getElementById('sidebarGreetingTitle').textContent = `Painel de ${u.profile.name}`;
+      document.getElementById('sidebarDate').textContent = dateStr;
+      document.getElementById('inicioDateSmall').textContent = dateStr;
+      const h = new Date().getHours();
+      document.getElementById('inicioGreeting').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${u.profile.name}`;
+
+      const todayISO = getTodayISO();
+      const todayList = u.calendarTasks[todayISO] || [];
+      document.getElementById('dashTasks').textContent = todayList.filter(t => !t.done).length;
+      document.getElementById('inicioTodayTasks').innerHTML = todayList.length
+        ? todayList.map(t => `<div class="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]"><label class="flex items-center gap-2 cursor-pointer check-item"><input type="checkbox" ${t.done?'checked':''} onchange="toggleCalTask('${todayISO}','${t.id}')"><span>${t.title}</span></label><small class="text-[#78716C]">${t.time||''}</small></div>`).join('')
+        : '<p class="text-xs text-[#78716C]">Nenhuma tarefa cadastrada para hoje.</p>';
+
+      const hTotal = u.habits.length, hDone = u.habits.filter(x => x.done).length;
+      const hPct = hTotal ? Math.round((hDone / hTotal) * 100) : 0;
+      document.getElementById('dashHabits').textContent = `${hDone} de ${hTotal}`;
+      document.getElementById('dashHabitsPct').textContent = `${hPct}% concluído`;
+      document.getElementById('sidebarHabitCount').textContent = `${hDone} de ${hTotal}`;
+      document.getElementById('sidebarHabitBar').style.width = `${hPct}%`;
+
+      document.getElementById('dashWorkouts').textContent = u.workout.history.length;
+      document.getElementById('dashWorkoutInfo').textContent = u.workout.enabled ? `${u.workout.type} • ${u.workout.days}` : 'Nenhum plano ativo';
+
+      const curM = getCurrentMonthISO();
+      const inc = u.finances.filter(f => f.month === curM && f.type === 'income').reduce((a, b) => a + b.value, 0);
+      const exp = u.finances.filter(f => f.month === curM && f.type === 'expense').reduce((a, b) => a + b.value, 0);
+      const dashBalEl = document.getElementById('dashBalance');
+      dashBalEl.textContent = formatBRL(inc - exp);
+      dashBalEl.style.color = (inc - exp) >= 0 ? '#15803D' : '#B91C1C';
+
+      const sl = ensureScheduleList(u).filter(x => !x.done).slice(0, 3);
+      document.getElementById('inicioTodayStudy').innerHTML = sl.length
+        ? sl.map(x => `<div class="truncate">• ${x.title}</div>`).join('')
+        : 'Tudo em dia! Nenhum conteúdo pendente.';
+
+      const exams = (u.uniExams || []).filter(ex => !ex.done).slice(0, 3);
+      document.getElementById('inicioNextExams').innerHTML = exams.length
+        ? exams.map(ex => `<div class="p-2 rounded-lg bg-[#FAF8F5] border border-[#EAE4DC]"><strong>${ex.title}</strong> • ${ex.subject || ''} <span class="text-[#78716C]">(${ex.date})</span></div>`).join('')
+        : '<p class="text-[#78716C]">Nenhuma prova pendente.</p>';
+
+      renderMiniCalendar();
+    }
+
+    function renderMiniCalendar() {
+      const now = new Date();
+      const y = now.getFullYear(), m = now.getMonth();
+      document.getElementById('miniCalTitle').textContent = now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const todayISO = getTodayISO();
+      const u = getCurrentUser();
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += '<div></div>';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const isToday = iso === todayISO;
+        const hasTask = (u.calendarTasks[iso] || []).length > 0;
+        html += `<button onclick="openCalDay('${iso}')" class="w-7 h-7 mx-auto rounded-full flex items-center justify-center relative ${isToday ? 'accent-bg font-bold' : 'hover:bg-[#F4F0EB]'}">${d}${hasTask && !isToday ? '<span class="w-1 h-1 rounded-full absolute bottom-0.5" style="background:var(--accent)"></span>' : ''}</button>`;
+      }
+      document.getElementById('miniCalGrid').innerHTML = html;
+    }
+
+    function openCalDay(iso) {
+      selectedCalDate = iso;
+      const [yy, mm] = iso.split('-');
+      calViewYear = Number(yy); calViewMonth = Number(mm) - 1;
+      switchTab('calendario'); renderCalendar();
+    }
+    function shiftCalMonth(delta) {
+      calViewMonth += delta;
+      if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+      if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+      renderCalendar();
+    }
+    function renderCalendar() {
+      const u = getCurrentUser();
+      const dObj = new Date(calViewYear, calViewMonth, 1);
+      document.getElementById('calMonthLabel').textContent = dObj.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      const firstDay = dObj.getDay();
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      const todayISO = getTodayISO();
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += '<div></div>';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${calViewYear}-${String(calViewMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const tasks = u.calendarTasks[iso] || [];
+        const exams = (u.uniExams || []).filter(ex => ex.date === iso);
+        const isFree = !!(u.freeDates && u.freeDates[iso]);
+        const isSelected = iso === selectedCalDate;
+        const isToday = iso === todayISO;
+        html += `
+          <div onclick="selectCalDay('${iso}')" class="cal-day-cell p-2 rounded-xl border cursor-pointer flex flex-col gap-1 ${isFree ? 'cal-day-free' : 'bg-[#FAF8F5]'} ${isSelected ? 'accent-border ring-2 ring-[#EAE4DC]' : 'border-[#EAE4DC]'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold ${isToday ? 'w-5 h-5 rounded-full accent-bg flex items-center justify-center' : ''}">${d}</span>
+              ${isFree ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-white text-[#78716C] border border-[#EAE4DC]">Livre</span>' : ''}
+            </div>
+            <div class="space-y-0.5 overflow-hidden">
+              ${exams.map(ex => `<div class="text-[10px] truncate px-1 py-0.5 rounded accent-soft-bg font-medium">🎓 ${ex.title}</div>`).join('')}
+              ${tasks.slice(0, 2).map(t => `<div class="text-[10px] truncate px-1 py-0.5 rounded bg-white border border-[#EAE4DC] ${t.done ? 'line-through opacity-50' : ''}">${t.title}</div>`).join('')}
+              ${tasks.length > 2 ? `<div class="text-[9px] text-[#78716C] pl-1">+${tasks.length-2} mais</div>` : ''}
+            </div>
+          </div>`;
+      }
+      document.getElementById('fullCalGrid').innerHTML = html;
+
+      document.getElementById('selectedDayTitle').textContent = `Dia ${selectedCalDate.split('-').reverse().join('/')}`;
+      document.getElementById('toggleSelectedDayFree').checked = !!(u.freeDates && u.freeDates[selectedCalDate]);
+      const list = u.calendarTasks[selectedCalDate] || [];
+      document.getElementById('calList').innerHTML = list.length ? list.map(t => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+          <label class="flex items-center gap-2.5 cursor-pointer check-item">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleCalTask('${selectedCalDate}','${t.id}')" class="w-4 h-4">
+            <span class="text-sm">${t.title} ${t.time ? `<small class="text-[#78716C]">(${t.time})</small>` : ''}</span>
+          </label>
+          <button onclick="delCalTask('${selectedCalDate}','${t.id}')" class="text-xs text-rose-500">✕</button>
+        </div>`).join('') : '<p class="text-xs text-[#78716C]">Nenhuma tarefa para este dia.</p>';
+    }
+    function selectCalDay(iso) { selectedCalDate = iso; renderCalendar(); }
+    function toggleDayFree() {
+      const u = getCurrentUser();
+      if (!u.freeDates) u.freeDates = {};
+      u.freeDates[selectedCalDate] = document.getElementById('toggleSelectedDayFree').checked;
+      saveDB('Status do dia atualizado!'); renderCalendar();
+    }
+    function addCalTask(e) {
+      e.preventDefault();
+      const u = getCurrentUser();
+      if (!u.calendarTasks[selectedCalDate]) u.calendarTasks[selectedCalDate] = [];
+      u.calendarTasks[selectedCalDate].push({ id: 't' + Date.now(), title: document.getElementById('calTitle').value.trim(), time: document.getElementById('calTime').value.trim(), done: false });
+      document.getElementById('calTitle').value = ''; document.getElementById('calTime').value = '';
+      saveDB('Tarefa adicionada!'); renderCalendar();
+    }
+    function toggleCalTask(d, id) { const t = (getCurrentUser().calendarTasks[d] || []).find(x => x.id === id); if (t) t.done = !t.done; saveDB(); renderCalendar(); }
+    function delCalTask(d, id) { const u = getCurrentUser(); u.calendarTasks[d] = (u.calendarTasks[d] || []).filter(x => x.id !== id); saveDB(); renderCalendar(); }
+
+    let scheduleFilter = 'all';
+
+    function ensureScheduleList(u) {
+      if (!Array.isArray(u.scheduleList)) {
+        u.scheduleList = [];
+        // Migra itens existentes de estudos/faculdade para começar preenchido
+        (u.studies || []).forEach(s => {
+          if (!s.title || s.title === 'Material sem categoria') return;
+          if (s.items && s.items.length) {
+            s.items.forEach(it => u.scheduleList.push({ id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), title: it.text, category: s.title, day: '', done: !!it.done }));
+          } else {
+            u.scheduleList.push({ id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), title: `Estudar ${s.title}`, category: s.title, day: '', done: false });
+          }
+        });
+      }
+      return u.scheduleList;
+    }
+
+    function setScheduleFilter(f) {
+      scheduleFilter = f;
+      ['all','pending','done'].forEach(k => {
+        const btn = document.getElementById('schFilter-' + k);
+        if (!btn) return;
+        if (k === f) {
+          btn.className = 'px-3 py-1 rounded-full text-xs font-semibold accent-bg transition';
+        } else {
+          btn.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-[#FAF8F5] border border-[#EAE4DC] text-[#57534E] transition';
+        }
+      });
+      renderSchedule();
+    }
+
+    function renderSchedule() {
+      const u = getCurrentUser();
+      const list = ensureScheduleList(u);
+
+      const total = list.length;
+      const done = list.filter(x => x.done).length;
+      const pending = total - done;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('schStatTotal').textContent = total;
+      document.getElementById('schStatDone').textContent = done;
+      document.getElementById('schStatPending').textContent = pending;
+      document.getElementById('schStatPct').textContent = pct + '%';
+
+      const filtered = list.filter(item => {
+        if (scheduleFilter === 'pending') return !item.done;
+        if (scheduleFilter === 'done') return item.done;
+        return true;
+      });
+
+      const container = document.getElementById('scheduleListContainer');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="card-editorial p-6 text-center text-sm text-[#78716C]">Nenhum conteúdo nesta lista ainda. Adicione acima ou clique em <strong>“Puxar conteúdos de Estudos & Trilhas”</strong>.</div>`;
+        return;
+      }
+
+      // Agrupar por Matéria/Categoria
+      const grouped = {};
+      filtered.forEach(item => {
+        const cat = item.category || 'Geral';
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(item);
+      });
+
+      container.innerHTML = Object.keys(grouped).map(cat => {
+        const items = grouped[cat];
+        const cDone = items.filter(x => x.done).length;
+        const cPct = Math.round((cDone / items.length) * 100);
+        return `
+        <div class="card-editorial p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-serif-title text-2xl font-semibold accent-text">${cat}</h3>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FAF8F5] border border-[#EAE4DC] text-[#78716C]">${cDone}/${items.length} (${cPct}%)</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#EAE4DC] rounded-full overflow-hidden"><div class="h-full" style="width:${cPct}%; background:var(--accent)"></div></div>
+          <div class="space-y-2 pt-1">
+            ${items.map(it => `
+              <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                <label class="flex items-center gap-3 cursor-pointer check-item flex-1">
+                  <input type="checkbox" ${it.done ? 'checked' : ''} onchange="toggleScheduleListItem('${it.id}')" class="w-4 h-4">
+                  <span class="text-sm font-medium">${it.title}</span> ${it.level ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${it.level==='Avançado'?'bg-rose-100 text-rose-700':it.level==='Intermediário'?'bg-amber-100 text-amber-700':'bg-emerald-100 text-emerald-700'}">${it.level}</span>` : ''}
+                </label>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${it.day ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-white border border-[#EAE4DC] text-[#78716C]">${it.day}</span>` : ''}
+                  <button onclick="delScheduleListItem('${it.id}')" class="text-xs text-rose-500 px-1">✕</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function addScheduleListItem(e) {
+      e.preventDefault();
+      const u = getCurrentUser();
+      const list = ensureScheduleList(u);
+      list.push({
+        id: 'sl_' + Date.now(),
+        title: document.getElementById('schItemTitle').value.trim(),
+        category: document.getElementById('schItemCategory').value.trim() || 'Geral',
+        day: document.getElementById('schItemDay').value.trim(),
+        done: false
+      });
+      document.getElementById('schItemTitle').value = '';
+      document.getElementById('schItemCategory').value = '';
+      document.getElementById('schItemDay').value = '';
+      saveDB('Conteúdo adicionado ao cronograma!');
+      renderSchedule();
+    }
+
+    function toggleScheduleListItem(id) {
+      const list = ensureScheduleList(getCurrentUser());
+      const it = list.find(x => x.id === id);
+      if (it) it.done = !it.done;
+      saveDB();
+      renderSchedule();
+    }
+
+    function delScheduleListItem(id) {
+      const u = getCurrentUser();
+      u.scheduleList = ensureScheduleList(u).filter(x => x.id !== id);
+      saveDB('Item removido');
+      renderSchedule();
+    }
+
+
+    function refreshCalendarAndContents() {
+      const u = getCurrentUser();
+      if (!u) return;
+
+      // Se não houver mais materiais nem disciplinas, limpa as tarefas automáticas do calendário
+      if (!(u.materials || []).length && !(u.uniSubjects || []).length) {
+        Object.keys(u.calendarTasks || {}).forEach(iso => {
+          u.calendarTasks[iso] = (u.calendarTasks[iso] || []).filter(t => t.done);
+          if (!u.calendarTasks[iso].length) delete u.calendarTasks[iso];
+        });
+        saveDB('Sem materiais: tarefas pendentes do Calendário limpas!');
+        renderAll();
+        return;
+      }
+
+      // Remove apenas tarefas antigas geradas automaticamente com nomes velhos de arquivo / duplicadas,
+      // mantendo tarefas manuais e tarefas já concluídas.
+      Object.keys(u.calendarTasks || {}).forEach(iso => {
+        u.calendarTasks[iso] = (u.calendarTasks[iso] || []).filter(t => {
+          if (t.done) return true;
+          const lower = (t.title || '').toLowerCase();
+          const looksOldAuto = lower.startsWith('estudar ') && !lower.includes(':');
+          const looksPdfName = lower.includes('.pdf') || lower.includes('concurso público par');
+          return !(looksOldAuto || looksPdfName);
+        });
+        if (!u.calendarTasks[iso].length) delete u.calendarTasks[iso];
+      });
+
+      // Coleta todos os conteúdos reais de Estudos & Trilhas (preservando os já existentes)
+      const allTopics = [];
+      (u.studies || []).forEach(s => {
+        if (!s.title || s.title === 'Material sem categoria') return;
+        const items = (s.items && s.items.length) ? s.items : [{ text: `Fundamentos de ${s.title}`, done: false }];
+        items.forEach(it => {
+          if (it.done) return;
+          const txt = (it.text || '').trim();
+          if (!txt || txt.toLowerCase().includes('.pdf') || txt.toLowerCase().includes('concurso público')) return;
+          allTopics.push({ cat: s.title, topic: txt });
+        });
+      });
+
+      // Redistribui ao longo dos próximos 365 dias (pulando dias livres/descanso e máx. 2 por dia)
+      const restMap = { 'Dom': 0, 'Seg': 1, 'Ter': 2, 'Qua': 3, 'Qui': 4, 'Sex': 5, 'Sáb': 6 };
+      const restWeekdays = new Set((u.profile.restDays || []).map(d => restMap[d]).filter(n => n !== undefined));
+      const baseDate = new Date();
+      let topicIdx = 0;
+
+      // Evita duplicar tópicos que já estão no calendário
+      const existingTitles = new Set();
+      Object.values(u.calendarTasks || {}).forEach(arr => arr.forEach(t => existingTitles.add((t.title || '').toLowerCase())));
+
+      for (let offset = 0; offset < 365 && topicIdx < allTopics.length; offset++) {
+        const d = new Date(baseDate);
+        d.setDate(baseDate.getDate() + offset);
+        const iso = d.toISOString().split('T')[0];
+        if (u.freeDates && u.freeDates[iso]) continue;
+        if (restWeekdays.has(d.getDay())) continue;
+        if (!u.calendarTasks[iso]) u.calendarTasks[iso] = [];
+
+        while (u.calendarTasks[iso].length < 2 && topicIdx < allTopics.length) {
+          const { cat, topic } = allTopics[topicIdx];
+          topicIdx++;
+          const taskTitle = `${cat}: ${topic}`;
+          if (existingTitles.has(taskTitle.toLowerCase())) continue;
+          u.calendarTasks[iso].push({
+            id: 't_' + Date.now() + '_' + offset + '_' + topicIdx,
+            title: taskTitle,
+            time: u.profile.shift || '',
+            done: false
+          });
+          existingTitles.add(taskTitle.toLowerCase());
+        }
+      }
+
+      saveDB('Calendário atualizado com os conteúdos e tópicos mais recentes!');
+      renderAll();
+    }
+
+    function refreshScheduleFromStudies() {
+      const u = getCurrentUser();
+      if (!u) return;
+
+      // Se não houver mais nenhum material em Materiais de Estudo e nenhuma disciplina da faculdade, limpa tudo!
+      if (!(u.materials || []).length && !(u.uniSubjects || []).length) {
+        u.scheduleList = [];
+        saveDB('Todos os materiais foram removidos: lista do Cronograma limpa!');
+        renderAll();
+        return;
+      }
+
+      const oldList = ensureScheduleList(u);
+      const doneSet = new Set(oldList.filter(x => x.done).map(x => `${x.category}||${x.title}`.toLowerCase()));
+
+      // Reconstrói a lista a partir do que existe atualmente em Estudos & Trilhas + Faculdade
+      const newList = [];
+      const existsKey = new Set();
+
+      (u.studies || []).forEach(s => {
+        if (!s.title || s.title === 'Material sem categoria') return;
+        const items = (s.items && s.items.length) ? s.items : [];
+        items.forEach(it => {
+          const txt = (it.text || '').trim();
+          if (!txt || txt.toLowerCase().includes('.pdf') || txt.toLowerCase().includes('concurso público')) return;
+          const lvl = it.level || detectLevelFromText(txt);
+          const key = `${s.title}||${txt}`.toLowerCase();
+          if (!existsKey.has(key)) {
+            newList.push({
+              id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+              title: txt,
+              category: s.title,
+              level: lvl,
+              day: '',
+              done: doneSet.has(key) || !!it.done
+            });
+            existsKey.add(key);
+          }
+        });
+      });
+
+      (u.uniSubjects || []).forEach(sub => {
+        const t = `Revisar ${sub.name}`;
+        const key = `${sub.name}||${t}`.toLowerCase();
+        if (!existsKey.has(key)) {
+          newList.push({ id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), title: t, category: sub.name, level: 'Básico', day: 'Faculdade', done: doneSet.has(key) });
+          existsKey.add(key);
+        }
+      });
+
+      // Ordena: Básico -> Intermediário -> Avançado
+      newList.sort((a, b) => (LEVEL_ORDER[a.level] || 1) - (LEVEL_ORDER[b.level] || 1));
+
+      u.scheduleList = newList;
+      saveDB('Lista do Cronograma atualizada com os conteúdos mais recentes!');
+      renderAll();
+    }
+
+    function importStudiesToScheduleList() {
+      const u = getCurrentUser();
+      const list = ensureScheduleList(u);
+      let added = 0;
+
+      (u.studies || []).forEach(s => {
+        if (!s.title || s.title === 'Material sem categoria') return;
+        if (s.items && s.items.length) {
+          s.items.forEach(it => {
+            if (!list.some(x => x.title.toLowerCase() === it.text.toLowerCase() && x.category === s.title)) {
+              list.push({ id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), title: it.text, category: s.title, day: '', done: !!it.done });
+              added++;
+            }
+          });
+        } else {
+          const t = `Estudar ${s.title}`;
+          if (!list.some(x => x.title.toLowerCase() === t.toLowerCase())) {
+            list.push({ id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), title: t, category: s.title, day: '', done: false });
+            added++;
+          }
+        }
+      });
+
+      (u.uniSubjects || []).forEach(sub => {
+        const t = `Revisar ${sub.name}`;
+        if (!list.some(x => x.title.toLowerCase() === t.toLowerCase())) {
+          list.push({ id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), title: t, category: sub.name, day: 'Faculdade', done: false });
+          added++;
+        }
+      });
+
+      saveDB(added ? `${added} conteúdo(s) adicionado(s) ao Cronograma!` : 'Seu cronograma já está atualizado com todos os conteúdos.');
+      renderSchedule();
+    }
+
+    function renderUni() {
+      const u = getCurrentUser();
+      const subs = u.uniSubjects || [];
+      document.getElementById('uniStatCount').textContent = subs.length;
+      const avgs = subs.map(s => {
+        const nums = [s.av1, s.av2, s.av3].map(Number).filter(n => !isNaN(n) && n > 0);
+        return nums.length ? nums.reduce((a,b)=>a+b,0)/nums.length : null;
+      }).filter(n => n !== null);
+      document.getElementById('uniStatAvg').textContent = avgs.length ? (avgs.reduce((a,b)=>a+b,0)/avgs.length).toFixed(1) : '—';
+      document.getElementById('uniStatExams').textContent = (u.uniExams || []).filter(e => !e.done).length;
+      document.getElementById('uniStatAbsences').textContent = subs.reduce((a,b)=>a+Number(b.absences||0),0);
+
+      document.getElementById('uniGrid').innerHTML = subs.length ? subs.map((s, i) => {
+        const nums = [s.av1, s.av2, s.av3].map(Number).filter(n => !isNaN(n) && n > 0);
+        const media = nums.length ? (nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(1) : '—';
+        return `
+        <div class="card-editorial p-5 space-y-3">
+          <div class="flex justify-between items-start">
+            <div><div class="font-serif-title text-2xl font-semibold leading-tight">${s.name}</div><div class="text-xs text-[#78716C]">${s.prof} ${s.room?`• ${s.room}`:''} ${s.ch?`• ${s.ch}h`:''}</div></div>
+            <div class="text-right"><div class="text-[10px] uppercase text-[#78716C]">Média</div><div class="font-serif-title text-2xl font-bold accent-text">${media}</div></div>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <div><label class="text-[10px] text-[#78716C]">AV1</label><input type="number" step="0.1" min="0" max="10" value="${s.av1||''}" onchange="updUni(${i},'av1',this.value)" class="w-full px-2 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#EAE4DC] text-xs"></div>
+            <div><label class="text-[10px] text-[#78716C]">AV2</label><input type="number" step="0.1" min="0" max="10" value="${s.av2||''}" onchange="updUni(${i},'av2',this.value)" class="w-full px-2 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#EAE4DC] text-xs"></div>
+            <div><label class="text-[10px] text-[#78716C]">AV3</label><input type="number" step="0.1" min="0" max="10" value="${s.av3||''}" onchange="updUni(${i},'av3',this.value)" class="w-full px-2 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#EAE4DC] text-xs"></div>
+            <div><label class="text-[10px] text-[#78716C]">Faltas</label><input type="number" min="0" value="${s.absences||0}" onchange="updUni(${i},'absences',this.value)" class="w-full px-2 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#EAE4DC] text-xs"></div>
+          </div>
+          <div class="flex justify-end"><button onclick="delUni(${i})" class="text-[11px] text-rose-500 hover:underline">Remover disciplina</button></div>
+        </div>`;
+      }).join('') : '<p class="text-xs text-[#78716C]">Nenhuma disciplina cadastrada ainda.</p>';
+
+      const exams = u.uniExams || [];
+      document.getElementById('uniExamList').innerHTML = exams.length ? exams.map((ex, i) => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+          <label class="flex items-center gap-2.5 cursor-pointer check-item"><input type="checkbox" ${ex.done?'checked':''} onchange="toggleExam(${i})"><span class="text-sm"><strong>${ex.title}</strong> ${ex.subject?`• ${ex.subject}`:''} <small class="text-[#78716C]">(${ex.date})</small></span></label>
+          <button onclick="delExam(${i})" class="text-xs text-rose-500">✕</button>
+        </div>`).join('') : '<p class="text-xs text-[#78716C]">Nenhuma avaliação agendada.</p>';
+    }
+    function addUniSubject(e) {
+      e.preventDefault();
+      getCurrentUser().uniSubjects.push({ id: 'u' + Date.now(), name: document.getElementById('uniName').value.trim(), prof: document.getElementById('uniProf').value.trim() || '—', room: document.getElementById('uniRoom').value.trim(), ch: document.getElementById('uniCH').value || 60, av1: '', av2: '', av3: '', absences: 0 });
+      document.getElementById('uniName').value = ''; document.getElementById('uniProf').value = ''; document.getElementById('uniRoom').value = ''; document.getElementById('uniCH').value = '';
+      saveDB('Disciplina adicionada!'); renderUni();
+    }
+    function updUni(i, k, v) { getCurrentUser().uniSubjects[i][k] = v; saveDB('Salvo!'); renderUni(); }
+    function delUni(i) { getCurrentUser().uniSubjects.splice(i, 1); saveDB(); renderUni(); }
+    function addUniExam(e) {
+      e.preventDefault();
+      const u = getCurrentUser(); if (!u.uniExams) u.uniExams = [];
+      u.uniExams.push({ title: document.getElementById('examTitle').value.trim(), subject: document.getElementById('examSubject').value.trim(), date: document.getElementById('examDate').value, done: false });
+      document.getElementById('examTitle').value = ''; document.getElementById('examSubject').value = '';
+      saveDB('Avaliação adicionada ao calendário!'); renderUni(); renderCalendar();
+    }
+    function toggleExam(i) { const ex = getCurrentUser().uniExams[i]; ex.done = !ex.done; saveDB(); renderUni(); }
+    function delExam(i) { getCurrentUser().uniExams.splice(i, 1); saveDB(); renderUni(); renderCalendar(); }
+
+    function ensureWorkoutPlan(w) {
+      if (!Array.isArray(w.plan)) {
+        w.plan = [
+          { id: 'wk1', day: 'Segunda', category: 'Peito & Tríceps', exercise: 'Supino reto', sets: '3x12', done: false },
+          { id: 'wk2', day: 'Segunda', category: 'Cardio', exercise: 'Esteira ou caminhada', sets: '20 min', done: false },
+          { id: 'wk3', day: 'Quarta', category: 'Costas & Bíceps', exercise: 'Puxada frontal', sets: '3x12', done: false },
+          { id: 'wk4', day: 'Sexta', category: 'Pernas & Glúteos', exercise: 'Agachamento livre', sets: '4x10', done: false }
+        ];
+      }
+      return w.plan;
+    }
+
+    function renderWorkout() {
+      const w = getCurrentUser().workout;
+      const plan = ensureWorkoutPlan(w);
+
+      // Stats
+      const totalEx = plan.length;
+      const doneEx = plan.filter(x => x.done).length;
+      const pct = totalEx ? Math.round((doneEx / totalEx) * 100) : 0;
+      const daysDone = new Set(plan.filter(x => x.done).map(x => x.day)).size;
+      document.getElementById('wkStatDone').textContent = daysDone;
+      document.getElementById('wkStatTotalEx').textContent = totalEx;
+      document.getElementById('wkStatDoneEx').textContent = pct + '%';
+      document.getElementById('wkStatCheckins').textContent = (w.history || []).length;
+
+      // Config box
+      document.getElementById('workoutPlanBox').innerHTML = w.enabled
+        ? `<p><strong>Modalidade:</strong> ${w.type}</p><p><strong>Dias:</strong> ${w.days}</p><p><strong>Horário:</strong> ${w.time}</p>`
+        : '<p>Sem plano de treino configurado.</p>';
+
+      // Group by day
+      const orderDays = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+      const grouped = {};
+      plan.forEach(item => {
+        if (!grouped[item.day]) grouped[item.day] = [];
+        grouped[item.day].push(item);
+      });
+
+      const daysWithItems = orderDays.filter(d => grouped[d] && grouped[d].length);
+      document.getElementById('workoutPlanGrid').innerHTML = daysWithItems.length ? daysWithItems.map(day => {
+        const items = grouped[day];
+        const dDone = items.filter(x => x.done).length;
+        const dPct = Math.round((dDone / items.length) * 100);
+        return `
+        <div class="card-editorial p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-serif-title text-2xl font-semibold accent-text">${day}</h4>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FAF8F5] border border-[#EAE4DC] text-[#78716C]">${dDone}/${items.length} (${dPct}%)</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#EAE4DC] rounded-full overflow-hidden"><div class="h-full" style="width:${dPct}%; background:var(--accent)"></div></div>
+          <div class="space-y-2">
+            ${items.map(it => `
+              <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                <label class="flex items-start gap-2.5 cursor-pointer check-item flex-1">
+                  <input type="checkbox" ${it.done ? 'checked' : ''} onchange="toggleWorkoutItem('${it.id}')" class="w-4 h-4 mt-0.5">
+                  <div>
+                    <div class="text-sm font-medium leading-tight">${it.exercise} ${it.sets ? `<small class="text-[#78716C]">(${it.sets})</small>` : ''}</div>
+                    <span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full accent-soft-bg font-medium">${it.category}</span>
+                  </div>
+                </label>
+                <button onclick="delWorkoutItem('${it.id}')" class="text-xs text-rose-500 px-1">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+      }).join('') : '<p class="text-xs text-[#78716C] col-span-full">Nenhum exercício cadastrado ainda. Use o formulário acima para montar sua ficha!</p>';
+
+      // History
+      document.getElementById('workoutHistory').innerHTML = (w.history || []).length
+        ? w.history.map((h, i) => `<div class="flex justify-between p-2.5 rounded-lg bg-[#FAF8F5] border border-[#EAE4DC]"><span>${h.date} — ${h.type}</span><button onclick="delWorkout(${i})" class="text-xs text-rose-500">✕</button></div>`).join('')
+        : '<p class="text-xs text-[#78716C]">Nenhum check-in registrado ainda.</p>';
+    }
+
+    function addWorkoutItem(e) {
+      e.preventDefault();
+      const w = getCurrentUser().workout;
+      const plan = ensureWorkoutPlan(w);
+      plan.push({
+        id: 'wk_' + Date.now(),
+        day: document.getElementById('wkDay').value,
+        category: document.getElementById('wkCategory').value,
+        exercise: document.getElementById('wkExercise').value.trim(),
+        sets: document.getElementById('wkSets').value.trim(),
+        done: false
+      });
+      document.getElementById('wkExercise').value = '';
+      document.getElementById('wkSets').value = '';
+      saveDB('Exercício adicionado ao plano!');
+      renderWorkout();
+    }
+    function toggleWorkoutItem(id) {
+      const plan = ensureWorkoutPlan(getCurrentUser().workout);
+      const it = plan.find(x => x.id === id);
+      if (it) it.done = !it.done;
+      saveDB();
+      renderWorkout();
+    }
+    function delWorkoutItem(id) {
+      const w = getCurrentUser().workout;
+      w.plan = ensureWorkoutPlan(w).filter(x => x.id !== id);
+      saveDB('Exercício removido');
+      renderWorkout();
+    }
+    function addWorkoutCheckin() { getCurrentUser().workout.history.unshift({ date: new Date().toLocaleDateString('pt-BR'), type: getCurrentUser().workout.type || 'Treino' }); saveDB('Check-in registrado!'); renderWorkout(); }
+    function delWorkout(i) { getCurrentUser().workout.history.splice(i, 1); saveDB(); renderWorkout(); }
+
+    function renderHabits() {
+      const u = getCurrentUser();
+      document.getElementById('habitsList').innerHTML = u.habits.length ? u.habits.map(h => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+          <label class="flex items-center gap-2.5 cursor-pointer check-item"><input type="checkbox" ${h.done?'checked':''} onchange="toggleHabit('${h.id}')" class="w-4 h-4"><span class="text-sm">${h.text}</span></label>
+          <button onclick="delHabit('${h.id}')" class="text-xs text-rose-500">✕</button>
+        </div>`).join('') : '<p class="text-xs text-[#78716C]">Nenhum hábito cadastrado.</p>';
+    }
+    function addHabit(e) { e.preventDefault(); getCurrentUser().habits.push({ id: 'h' + Date.now(), text: document.getElementById('habitInput').value.trim(), done: false }); document.getElementById('habitInput').value = ''; saveDB('Hábito adicionado!'); renderHabits(); }
+    function toggleHabit(id) { const h = getCurrentUser().habits.find(x => x.id === id); if (h) h.done = !h.done; saveDB(); renderHabits(); }
+    function delHabit(id) { const u = getCurrentUser(); u.habits = u.habits.filter(x => x.id !== id); saveDB(); renderHabits(); }
+
+    function renderStudies() {
+      const u = getCurrentUser();
+      const list = u.studies || [];
+      const container = document.getElementById('studiesContainer');
+      if (!list.length) {
+        container.innerHTML = '<p class="text-xs text-[#78716C] col-span-full">Nenhuma trilha ou matéria adicionada ainda. Adicione acima ou envie um material em <strong>Materiais de Estudo</strong>.</p>';
+        return;
+      }
+
+      const levelStyles = {
+        'Básico': { badge: 'bg-emerald-100 text-emerald-700', title: '🟢 Básico' },
+        'Intermediário': { badge: 'bg-amber-100 text-amber-700', title: '🟡 Intermediário' },
+        'Avançado': { badge: 'bg-rose-100 text-rose-700', title: '🔴 Avançado' }
+      };
+
+      container.innerHTML = list.map(g => {
+        const items = g.items || [];
+        // Garante que todo item tenha um nível classificado
+        items.forEach(it => { if (!it.level) it.level = detectLevelFromText(it.text); });
+
+        const done = items.filter(x => x.done).length;
+        const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+
+        const groupedByLvl = { 'Básico': [], 'Intermediário': [], 'Avançado': [] };
+        items.forEach(it => {
+          const lvl = groupedByLvl[it.level] ? it.level : 'Básico';
+          groupedByLvl[lvl].push(it);
+        });
+
+        const levelsHtml = ['Básico', 'Intermediário', 'Avançado'].map(lvl => {
+          const lvlItems = groupedByLvl[lvl];
+          if (!lvlItems.length) return '';
+          const st = levelStyles[lvl];
+          return `
+            <div class="space-y-1.5 pt-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${st.badge}">${st.title} (${lvlItems.length})</span>
+              </div>
+              ${lvlItems.map(it => `
+                <div class="flex justify-between p-2 rounded-lg bg-white border border-[#EAE4DC]">
+                  <label class="flex items-center gap-2 cursor-pointer check-item flex-1">
+                    <input type="checkbox" ${it.done ? 'checked' : ''} onchange="toggleStudyItem('${g.id}','${it.id}')">
+                    <span class="text-xs">${it.text}</span>
+                  </label>
+                  <button onclick="delStudyItem('${g.id}','${it.id}')" class="text-xs text-rose-500 px-1">✕</button>
+                </div>
+              `).join('')}
+            </div>`;
+        }).join('');
+
+        return `
+        <div class="p-4 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] space-y-2.5">
+          <div class="flex justify-between items-start">
+            <div>
+              <h4 class="font-semibold text-sm">${g.title}</h4>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#EAE4DC] text-[#78716C]">${done}/${items.length} • ${pct}%</span>
+            </div>
+            <button onclick="delStudyTrack('${g.id}')" class="text-xs text-rose-500">✕</button>
+          </div>
+          <div class="w-full h-1.5 bg-[#EAE4DC] rounded-full overflow-hidden"><div class="h-full" style="width:${pct}%; background:var(--accent)"></div></div>
+          <div class="space-y-1">${levelsHtml || '<p class="text-[11px] text-[#78716C]">Nenhum tópico ainda.</p>'}</div>
+          <form onsubmit="addStudyItem(event,'${g.id}')" class="flex gap-2 pt-2">
+            <input id="si_${g.id}" required placeholder="Adicionar tópico ou aula..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#EAE4DC] text-xs">
+            <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold accent-bg">+</button>
+          </form>
+        </div>`;
+      }).join('');
+    }
+
+    function refreshStudiesLevelsAndSync() {
+      const u = getCurrentUser();
+      if (!u) return;
+
+      // Se todos os materiais foram excluídos, limpa as trilhas que não têm nada manual ou salvo
+      if (!(u.materials || []).length && !(u.uniSubjects || []).length) {
+        u.studies = [];
+        u.scheduleList = [];
+        saveDB('Sem materiais cadastrados: Estudos & Trilhas limpo!');
+        renderAll();
+        return;
+      }
+
+      // Se houver materiais, reclassifica todos os itens em Básico / Intermediário / Avançado e reordena
+      (u.studies || []).forEach(g => {
+        (g.items || []).forEach(it => {
+          it.level = detectLevelFromText(it.text);
+        });
+        g.items.sort((a, b) => (LEVEL_ORDER[a.level] || 1) - (LEVEL_ORDER[b.level] || 1));
+      });
+
+      saveDB('Estudos & Trilhas atualizado e classificado em Básico, Intermediário e Avançado!');
+      renderAll();
+    }
+
+    function addStudyTrack(e) { e.preventDefault(); getCurrentUser().studies.push({ id: 'st' + Date.now(), title: document.getElementById('studyTrackTitle').value.trim(), level: document.getElementById('studyTrackLevel').value, items: [] }); document.getElementById('studyTrackTitle').value = ''; saveDB('Adicionado!'); renderStudies(); }
+    function delStudyTrack(id) { const u = getCurrentUser(); u.studies = u.studies.filter(x => x.id !== id); saveDB(); renderStudies(); }
+    function addStudyItem(e, gid) { e.preventDefault(); const inp = document.getElementById('si_' + gid); const txt = inp.value.trim();
+      getCurrentUser().studies.find(x => x.id === gid).items.push({ id: 'i' + Date.now(), text: txt, level: detectLevelFromText(txt), done: false }); inp.value = ''; saveDB(); renderStudies(); }
+    function toggleStudyItem(gid, iid) { const it = getCurrentUser().studies.find(x => x.id === gid).items.find(x => x.id === iid); it.done = !it.done; saveDB(); renderStudies(); }
+    function delStudyItem(gid, iid) { const g = getCurrentUser().studies.find(x => x.id === gid); g.items = g.items.filter(x => x.id !== iid); saveDB(); renderStudies(); }
+
+    function renderFinances() {
+      const u = getCurrentUser();
+      const month = document.getElementById('finMonth').value || getCurrentMonthISO();
+      const list = u.finances.filter(f => (f.month || month) === month);
+      const inc = list.filter(f => f.type === 'income').reduce((a, b) => a + b.value, 0);
+      const exp = list.filter(f => f.type === 'expense').reduce((a, b) => a + b.value, 0);
+      const bal = inc - exp;
+
+      document.getElementById('finIncome').textContent = formatBRL(inc);
+      document.getElementById('finExpense').textContent = formatBRL(exp);
+      const finBalEl = document.getElementById('finBalance');
+      finBalEl.textContent = formatBRL(bal);
+      finBalEl.style.color = bal >= 0 ? '#15803D' : '#B91C1C';
+
+      document.getElementById('finList').innerHTML = list.length ? list.map(f => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+          <div class="text-sm">${f.desc} <span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#EAE4DC] text-[#78716C] ml-1">${f.category||'Outros'}</span></div>
+          <div class="flex items-center gap-3"><span class="text-sm font-semibold ${f.type==='income'?'text-[#16A34A]':'text-[#DC2626]'}">${f.type==='income'?'+':'−'} ${formatBRL(f.value)}</span><button onclick="delFin('${f.id}')" class="text-xs text-rose-500">✕</button></div>
+        </div>`).join('') : '<p class="text-xs text-[#78716C]">Nenhum lançamento neste mês.</p>';
+
+      if (typeof Chart !== 'undefined') {
+        const incomeColor = '#16A34A';
+        const expenseColor = '#DC2626';
+        const balanceColor = bal >= 0 ? '#4ADE80' : '#F87171';
+
+        if (finBarInstance) finBarInstance.destroy();
+        finBarInstance = new Chart(document.getElementById('finBarChart'), {
+          type: 'bar',
+          data: { labels: ['Entradas', 'Saídas', 'Saldo'], datasets: [{ data: [inc, exp, bal], backgroundColor: [incomeColor, expenseColor, balanceColor], borderRadius: 8 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+
+        const catTotals = {};
+        list.filter(f => f.type === 'expense').forEach(f => { const c = f.category || 'Outros'; catTotals[c] = (catTotals[c] || 0) + f.value; });
+        const catLabels = Object.keys(catTotals);
+        if (finPieInstance) finPieInstance.destroy();
+        finPieInstance = new Chart(document.getElementById('finPieChart'), {
+          type: 'doughnut',
+          data: { labels: catLabels.length ? catLabels : ['Sem saídas'], datasets: [{ data: catLabels.length ? Object.values(catTotals) : [1], backgroundColor: ['#DC2626','#EF4444','#F87171','#B91C1C','#FCA5A5','#991B1B','#FEE2E2'] }] },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+    }
+    function addFinance(e) {
+      e.preventDefault();
+      const month = document.getElementById('finMonth').value || getCurrentMonthISO();
+      getCurrentUser().finances.unshift({
+        id: 'f' + Date.now(), month,
+        desc: document.getElementById('finDesc').value.trim(),
+        value: parseFloat(document.getElementById('finValue').value),
+        category: document.getElementById('finCategory').value,
+        type: document.getElementById('finType').value
+      });
+      document.getElementById('finDesc').value = ''; document.getElementById('finValue').value = '';
+      saveDB('Lançamento salvo!'); renderFinances();
+    }
+    function delFin(id) { const u = getCurrentUser(); u.finances = u.finances.filter(x => x.id !== id); saveDB(); renderFinances(); }
+
+    function renderSettings() {
+      const u = getCurrentUser();
+      const p = u.profile;
+      document.getElementById('cfgName').value = p.name || '';
+      document.getElementById('cfgYear').value = p.year || '2027';
+      document.getElementById('cfgFocus').value = p.focus || 'Faculdade & Carreira';
+      document.getElementById('cfgShift').value = p.shift || 'Noite';
+      document.getElementById('cfgInstitution').value = p.institution || '';
+      document.getElementById('cfgGoal').value = p.mainGoal || '';
+      document.getElementById('cfgHours').value = p.hours || '3';
+      document.getElementById('cfgRestTime').value = p.restTime || '21:00';
+      document.getElementById('cfgSavingGoal').value = p.savingGoal || 0;
+      document.getElementById('cfgColorPicker').value = p.accent || '#C96B84';
+
+      const restDays = p.restDays || [];
+      document.querySelectorAll('#cfgRestDaysWrap input').forEach(cb => { cb.checked = restDays.includes(cb.value); });
+      document.getElementById('cfgRestDaysCounter').textContent = `${restDays.length} / 3`;
+
+      document.getElementById('cfgHasWorkout').checked = !!u.workout.enabled;
+      document.getElementById('cfgWorkoutType').value = u.workout.type || '';
+      document.getElementById('cfgWorkoutDays').value = u.workout.days || '';
+      document.getElementById('cfgWorkoutTime').value = u.workout.time || '';
+    }
+
+    function saveSettings() {
+      const u = getCurrentUser();
+      const p = u.profile;
+      p.name = document.getElementById('cfgName').value.trim() || p.name;
+      p.year = document.getElementById('cfgYear').value.trim() || p.year;
+      p.focus = document.getElementById('cfgFocus').value;
+      p.shift = document.getElementById('cfgShift').value;
+      p.institution = document.getElementById('cfgInstitution').value.trim();
+      p.mainGoal = document.getElementById('cfgGoal').value.trim() || p.mainGoal;
+      p.hours = document.getElementById('cfgHours').value || '3';
+      p.restTime = document.getElementById('cfgRestTime').value || '21:00';
+      p.savingGoal = parseFloat(document.getElementById('cfgSavingGoal').value) || 0;
+      p.restDays = Array.from(document.querySelectorAll('#cfgRestDaysWrap input:checked')).map(i => i.value);
+
+      u.workout.enabled = document.getElementById('cfgHasWorkout').checked;
+      u.workout.type = document.getElementById('cfgWorkoutType').value.trim() || 'Treino';
+      u.workout.days = document.getElementById('cfgWorkoutDays').value.trim();
+      u.workout.time = document.getElementById('cfgWorkoutTime').value.trim();
+
+      saveDB('Todos os ajustes foram salvos!');
+      renderAll();
+    }
+
+    function renderAll() {
+      updateDashboard(); renderCalendar(); renderSchedule(); renderUni();
+      renderWorkout(); renderHabits(); renderStudies(); renderMaterials();
+      renderFinances(); renderSettings();
+    }
+
+    if (currentUserEmail && usersDB[currentUserEmail]) { openApp(); }
+    else { setAccentCSS(chosenAccent); showAuthMode('login'); }
+  </script>
+</body>
+</html>
